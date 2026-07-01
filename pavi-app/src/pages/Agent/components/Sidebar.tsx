@@ -3,9 +3,11 @@ type View = 'calendar' | 'goals';
 interface Props {
   view: View;
   onViewChange: (v: View) => void;
+  googleConnected: boolean;
+  onDisconnectGoogle: () => void;
 }
 
-export default function Sidebar({ view, onViewChange }: Props) {
+export default function Sidebar({ view, onViewChange, googleConnected, onDisconnectGoogle }: Props) {
   return (
     <aside className="sidebar">
       <div className="logo">
@@ -28,20 +30,31 @@ export default function Sidebar({ view, onViewChange }: Props) {
 
       <div className="nav-label">Verbundenes Ökosystem</div>
       <div className="sync-box">
-        <div className="sync-title"> Apple</div>
+        <div className="sync-title"> Google</div>
         <div className="sync-row">
-          <span className="dot" /> iCloud Kalender <span style={{ marginLeft: 'auto', color: 'var(--teal)' }}>sync</span>
+          <span className="dot" style={!googleConnected ? { background: 'var(--muted)', animation: 'none' } : undefined} />
+          Google Kalender{' '}
+          <span style={{ marginLeft: 'auto', color: googleConnected ? 'var(--teal)' : 'var(--muted)' }}>
+            {googleConnected ? 'verbunden' : 'getrennt'}
+          </span>
         </div>
         <div className="sync-row">
           <span className="dot" /> Apple Health <span style={{ marginLeft: 'auto', color: 'var(--teal)' }}>sync</span>
         </div>
-        <div className="sync-row">
-          <span className="dot" /> Apple Watch <span style={{ marginLeft: 'auto', color: 'var(--teal)' }}>live</span>
-        </div>
         <div className="sync-note">
-          Termine kommen aus deinem iCloud-Kalender. PAVI verschiebt sie nicht ohne dich — es
-          plant Fokus- &amp; Erholungsblöcke drumherum.
+          {googleConnected
+            ? 'Termine kommen aus deinem Google-Kalender. PAVI verschiebt sie nicht ohne dich — es plant Fokus- & Erholungsblöcke drumherum.'
+            : 'Noch nicht verbunden — PAVI zeigt Demo-Termine. Verbinde deinen Google-Kalender für echte Daten.'}
         </div>
+        {googleConnected ? (
+          <button className="btn btn-ghost" style={{ width: '100%', marginTop: 10 }} onClick={onDisconnectGoogle}>
+            Trennen
+          </button>
+        ) : (
+          <a className="btn btn-primary" style={{ width: '100%', marginTop: 10, display: 'block', textAlign: 'center' }} href="/api/auth/google/start">
+            Verbinden
+          </a>
+        )}
       </div>
 
       <div className="sidebar-foot">

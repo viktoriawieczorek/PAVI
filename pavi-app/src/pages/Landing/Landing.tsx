@@ -51,7 +51,7 @@ export default function Landing() {
         <div className="nav-links">
           <a href="#usp">Wie es funktioniert</a>
           <a href="#kalender">Kalender</a>
-          <Link className="btn" to="/agent">
+          <Link className="btn" to="/connect">
             Demo öffnen
           </Link>
         </div>
@@ -199,7 +199,7 @@ export default function Landing() {
                   <div className="halo">📅</div>
                   <h3>Öffne deinen PAVI-Kalender</h3>
                   <p>Interaktive Demo mit Check-in, P-Score und Live-Reschedule.</p>
-                  <Link className="btn btn-lg" to="/agent">
+                  <Link className="btn btn-lg" to="/connect">
                     Kalender öffnen →
                   </Link>
                 </div>
@@ -226,7 +226,7 @@ export default function Landing() {
             PAVI vergleicht dich mit dir — nicht mit einem Normwert. Und plant so, dass du
             durchhältst.
           </p>
-          <Link className="btn btn-lg" to="/agent">
+          <Link className="btn btn-lg" to="/connect">
             PAVI-Demo starten →
           </Link>
         </div>

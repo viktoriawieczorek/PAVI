@@ -53,6 +53,7 @@ export default function Agent() {
   const [busy, setBusy] = useState(false);
   const [activeStep, setActiveStep] = useState(-1);
   const [status, setStatus] = useState('PAVI beobachtet deinen Kalender & deine Health-Daten …');
+  const [googleConnected, setGoogleConnected] = useState(false);
 
   const reactiveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const proactiveIdx = useRef(0);
@@ -191,6 +192,48 @@ export default function Agent() {
     setSettings((prev) => ({ ...prev, [key]: !prev[key] }));
   };
 
+  const onDisconnectGoogle = useCallback(async () => {
+    try {
+      await fetch('/api/auth/google/logout', { method: 'POST' });
+    } catch {
+      // ignore — best effort, cookies may already be gone
+    }
+    setGoogleConnected(false);
+    setEvents((prev) => prev.filter((e) => !e.id.startsWith('g-')));
+    pushNudge('Getrennt', 'Google Kalender wurde getrennt. PAVI zeigt wieder Demo-Termine.');
+  }, [pushNudge]);
+
+  // Google Calendar sync: check connection status and load today's real events
+  useEffect(() => {
+    const justConnected = new URLSearchParams(window.location.search).get('connected') === '1';
+
+    (async () => {
+      try {
+        const statusRes = await fetch('/api/auth/google/status');
+        if (!statusRes.ok) return;
+        const { connected } = await statusRes.json();
+        setGoogleConnected(connected);
+        if (!connected) return;
+
+        const eventsRes = await fetch('/api/calendar/events');
+        if (!eventsRes.ok) return;
+        const data = await eventsRes.json();
+        if (!Array.isArray(data.events)) return;
+
+        setEvents((prev) => [...prev.filter((e) => !e.id.startsWith('g-')), ...data.events]);
+        if (justConnected) {
+          pushNudge(
+            'Google Kalender verbunden ✦',
+            `${data.events.length} Termin(e) für heute übernommen. PAVI plant deine Fokus- & Erholungsblöcke jetzt drumherum.`,
+          );
+        }
+      } catch {
+        // API routes only run on Vercel (or `vercel dev`) — silently fall back to demo data
+      }
+    })();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   // Welcome nudge
   useEffect(() => {
     const t = setTimeout(
@@ -269,7 +312,12 @@ export default function Agent() {
   return (
     <div className="pavi-app">
       <div className="app-shell">
-        <Sidebar view={view} onViewChange={setView} />
+        <Sidebar
+          view={view}
+          onViewChange={setView}
+          googleConnected={googleConnected}
+          onDisconnectGoogle={onDisconnectGoogle}
+        />
         <main className="main">
           {view === 'calendar' && (
             <section id="view-calendar">
