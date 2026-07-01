@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PAVI — dein energie-bewusster Kalender-Agent</title>
+<style>
+  :root{
+    --bg:#0f0f11;
+    --bg-2:#16161c;
+    --panel:#1a1a1f;
+    --panel-2:#22222a;
+    --line:#2e2e3a;
+    --text:#f0f0f5;
+    --muted:#8a8a9c;
+    --accent:#7c6ff7;
+    --teal:#5de8c0;
+    --coral:#f76f8e;
+    --gold:#f7c26f;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  html{scroll-behavior:smooth;}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;
+    background:var(--bg);
+    color:var(--text);
+    line-height:1.55;
+    -webkit-font-smoothing:antialiased;
+    overflow-x:hidden;
+  }
+  .wrap{max-width:1120px; margin:0 auto; padding:0 24px;}
+
+  /* ---------- NAV ---------- */
+  nav{
+    position:sticky; top:0; z-index:50;
+    display:flex; align-items:center; justify-content:space-between;
+    padding:16px 24px;
+    background:rgba(15,15,17,.72);
+    backdrop-filter:blur(14px);
+    border-bottom:1px solid var(--line);
+  }
+  .logo{font-size:22px; font-weight:800; letter-spacing:-.02em;}
+  .logo span{color:var(--accent);}
+  .logo small{display:block; font-size:9px; font-weight:600; color:var(--muted); letter-spacing:.14em; text-transform:uppercase; margin-top:-2px;}
+  .nav-links{display:flex; gap:28px; align-items:center;}
+  .nav-links a{color:var(--muted); text-decoration:none; font-size:14px; font-weight:500; transition:color .2s;}
+  .nav-links a:hover{color:var(--text);}
+  .btn{
+    display:inline-flex; align-items:center; gap:8px;
+    background:var(--accent); color:#fff; text-decoration:none;
+    font-weight:600; font-size:14px;
+    padding:10px 18px; border-radius:10px;
+    border:none; cursor:pointer;
+    transition:transform .15s, box-shadow .2s;
+    box-shadow:0 6px 24px rgba(124,111,247,.35);
+  }
+  .btn:hover{transform:translateY(-2px); box-shadow:0 10px 32px rgba(124,111,247,.5);}
+  .btn-ghost{
+    background:transparent; color:var(--text);
+    border:1px solid var(--line); box-shadow:none;
+  }
+  .btn-ghost:hover{border-color:var(--accent); box-shadow:none;}
+  @media(max-width:720px){ .nav-links a:not(.btn){display:none;} }
+
+  /* ---------- HERO ---------- */
+  .hero{position:relative; padding:96px 0 72px; text-align:center; overflow:hidden;}
+  .glow{
+    position:absolute; border-radius:50%; filter:blur(90px); opacity:.5; z-index:0; pointer-events:none;
+  }
+  .glow.a{width:460px; height:460px; background:var(--accent); top:-140px; left:-80px;}
+  .glow.b{width:380px; height:380px; background:var(--teal); top:40px; right:-120px; opacity:.32;}
+  .hero > *{position:relative; z-index:1;}
+  .pill{
+    display:inline-flex; align-items:center; gap:8px;
+    font-size:12.5px; font-weight:600; color:var(--teal);
+    background:rgba(93,232,192,.1); border:1px solid rgba(93,232,192,.28);
+    padding:6px 14px; border-radius:999px; margin-bottom:26px;
+  }
+  .pip{width:7px; height:7px; border-radius:50%; background:var(--teal); box-shadow:0 0 0 0 rgba(93,232,192,.6); animation:pulse 2s infinite;}
+  @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(93,232,192,.55);}70%{box-shadow:0 0 0 9px rgba(93,232,192,0);}100%{box-shadow:0 0 0 0 rgba(93,232,192,0);}}
+  h1{
+    font-size:clamp(38px,6vw,68px); font-weight:800; letter-spacing:-.03em;
+    line-height:1.04; margin-bottom:22px;
+  }
+  h1 .grad{
+    background:linear-gradient(110deg,var(--accent),var(--teal) 60%,var(--gold));
+    -webkit-background-clip:text; background-clip:text; -webkit-text-fill-color:transparent;
+  }
+  .sub{font-size:clamp(16px,2.2vw,20px); color:var(--muted); max-width:660px; margin:0 auto 34px;}
+  .hero-cta{display:flex; gap:14px; justify-content:center; flex-wrap:wrap;}
+  .trust{margin-top:30px; font-size:13px; color:var(--muted); display:flex; gap:22px; justify-content:center; flex-wrap:wrap;}
+  .trust span{display:inline-flex; align-items:center; gap:7px;}
+  .trust b{color:var(--text); font-weight:600;}
+
+  /* ---------- USP ---------- */
+  section.block{padding:72px 0;}
+  .eyebrow{font-size:13px; font-weight:700; letter-spacing:.14em; text-transform:uppercase; color:var(--accent); text-align:center; margin-bottom:12px;}
+  h2{font-size:clamp(28px,4vw,42px); font-weight:800; letter-spacing:-.02em; text-align:center; margin-bottom:14px;}
+  .section-sub{text-align:center; color:var(--muted); max-width:620px; margin:0 auto 52px; font-size:16.5px;}
+  .grid{display:grid; grid-template-columns:repeat(3,1fr); gap:20px;}
+  @media(max-width:860px){ .grid{grid-template-columns:1fr;} }
+  .card{
+    background:linear-gradient(180deg,var(--panel),var(--bg-2));
+    border:1px solid var(--line); border-radius:18px; padding:28px 24px;
+    transition:transform .2s, border-color .2s;
+  }
+  .card:hover{transform:translateY(-4px); border-color:rgba(124,111,247,.45);}
+  .ico{
+    width:46px; height:46px; border-radius:12px; display:grid; place-items:center;
+    font-size:22px; margin-bottom:16px;
+    background:rgba(124,111,247,.14); border:1px solid rgba(124,111,247,.3);
+  }
+  .card h3{font-size:19px; font-weight:700; margin-bottom:8px; letter-spacing:-.01em;}
+  .card p{color:var(--muted); font-size:15px;}
+
+  /* USP loop strip */
+  .loop{
+    display:flex; align-items:stretch; gap:12px; justify-content:center; flex-wrap:wrap;
+    margin-top:56px;
+  }
+  .loop-step{
+    flex:1; min-width:150px; text-align:center;
+    background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:20px 16px;
+    position:relative;
+  }
+  .loop-step .n{font-size:12px; font-weight:700; color:var(--accent); letter-spacing:.1em;}
+  .loop-step h4{font-size:16px; margin:6px 0 4px;}
+  .loop-step p{font-size:13px; color:var(--muted);}
+  .loop-step::after{content:"→"; position:absolute; right:-16px; top:50%; transform:translateY(-50%); color:var(--line); font-size:20px;}
+  .loop-step:last-child::after{display:none;}
+  @media(max-width:860px){ .loop-step::after{display:none;} }
+
+  /* ---------- CALENDAR MOCKUP ---------- */
+  .cal-section{background:linear-gradient(180deg,var(--bg),#121218); border-top:1px solid var(--line); border-bottom:1px solid var(--line);}
+  .cal-frame{
+    position:relative; margin-top:14px;
+    background:var(--panel); border:1px solid var(--line); border-radius:22px;
+    box-shadow:0 30px 80px rgba(0,0,0,.5); overflow:hidden;
+  }
+  .cal-topbar{
+    display:flex; align-items:center; gap:8px; padding:14px 18px;
+    border-bottom:1px solid var(--line); background:var(--bg-2);
+  }
+  .dot{width:11px; height:11px; border-radius:50%;}
+  .dot.r{background:#f76f8e;} .dot.y{background:var(--gold);} .dot.g{background:var(--teal);}
+  .cal-url{
+    margin-left:14px; font-size:12.5px; color:var(--muted);
+    background:var(--panel); border:1px solid var(--line); border-radius:8px;
+    padding:5px 14px; flex:1; max-width:420px;
+  }
+  .cal-title{margin-left:auto; font-size:12px; color:var(--muted); font-weight:600;}
+
+  .cal-grid-head{
+    display:grid; grid-template-columns:56px repeat(5,1fr);
+    border-bottom:1px solid var(--line); background:var(--bg-2);
+  }
+  .cal-grid-head div{padding:12px 6px; font-size:12.5px; color:var(--muted); font-weight:600; text-align:center;}
+  .cal-grid-head div b{display:block; color:var(--text); font-size:16px; font-weight:700;}
+  .cal-body{position:relative; height:420px; overflow:hidden;}
+  .cal-grid{
+    display:grid; grid-template-columns:56px repeat(5,1fr); grid-template-rows:repeat(6,1fr);
+    height:100%;
+  }
+  .cal-grid .hr{border-right:1px solid var(--line); border-bottom:1px solid rgba(46,46,58,.5); font-size:11px; color:var(--muted); padding:4px 6px; text-align:right;}
+  .cal-grid .cell{border-right:1px solid rgba(46,46,58,.5); border-bottom:1px solid rgba(46,46,58,.5); position:relative;}
+  .ev{
+    position:absolute; left:4px; right:4px; border-radius:8px;
+    padding:7px 9px; font-size:11.5px; font-weight:600; color:#0f0f11;
+    overflow:hidden; line-height:1.25;
+  }
+  .ev small{display:block; font-weight:600; opacity:.72; font-size:10px;}
+  .ev.work{background:linear-gradient(135deg,var(--accent),#9d92ff); color:#fff;}
+  .ev.meet{background:linear-gradient(135deg,var(--coral),#ff9db1); color:#fff;}
+  .ev.rec{background:linear-gradient(135deg,var(--teal),#8ff3d8);}
+  .ev.focus{background:linear-gradient(135deg,var(--gold),#ffd894);}
+  .ev.lock{background:var(--panel-2); color:var(--text); border:1px solid var(--line);}
+  .ev.lock small{color:var(--muted);}
+
+  /* center CTA over calendar */
+  .cal-overlay{
+    position:absolute; inset:0; display:grid; place-items:center;
+    background:radial-gradient(circle at center, rgba(15,15,17,.35) 0%, rgba(15,15,17,.82) 62%);
+    backdrop-filter:blur(1.5px);
+  }
+  .cal-cta{
+    text-align:center; max-width:400px; padding:0 20px;
+  }
+  .cal-cta .halo{
+    width:100px; height:100px; margin:0 auto 20px; border-radius:26px;
+    display:grid; place-items:center; font-size:44px;
+    background:linear-gradient(135deg,var(--accent),var(--teal));
+    box-shadow:0 0 0 0 rgba(124,111,247,.5); animation:halo 2.6s infinite;
+  }
+  @keyframes halo{0%{box-shadow:0 0 0 0 rgba(124,111,247,.5);}70%{box-shadow:0 0 0 26px rgba(124,111,247,0);}100%{box-shadow:0 0 0 0 rgba(124,111,247,0);}}
+  .cal-cta h3{font-size:24px; font-weight:800; margin-bottom:8px; letter-spacing:-.02em;}
+  .cal-cta p{color:var(--muted); font-size:15px; margin-bottom:22px;}
+  .btn-lg{font-size:16px; padding:15px 30px; border-radius:14px;}
+  .cal-note{
+    display:flex; gap:10px; align-items:flex-start; text-align:left;
+    margin-top:22px; padding:12px 14px; border-radius:12px;
+    background:rgba(247,194,111,.08); border:1px solid rgba(247,194,111,.28);
+    font-size:12.5px; color:var(--muted);
+  }
+  .cal-note b{color:var(--gold);}
+
+  /* ---------- FINAL CTA ---------- */
+  .final{text-align:center; padding:88px 0;}
+  .final h2{margin-bottom:16px;}
+  footer{border-top:1px solid var(--line); padding:32px 0; text-align:center; color:var(--muted); font-size:13px;}
+  footer .logo{font-size:18px; margin-bottom:6px;}
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="logo">PA<span>VI</span><small>AI Powered Life Managing</small></div>
+  <div class="nav-links">
+    <a href="#usp">Wie es funktioniert</a>
+    <a href="#kalender">Kalender</a>
+    <a class="btn" href="PAVI_Kalender_Agent.html">Demo öffnen</a>
+  </div>
+</nav>
+
+<!-- ========== HERO ========== -->
+<header class="hero">
+  <div class="glow a"></div>
+  <div class="glow b"></div>
+  <div class="wrap">
+    <span class="pill"><span class="pip"></span> Dein Tag plant sich selbst — nach deiner Energie</span>
+    <h1>Plane nicht härter.<br><span class="grad">Plane nach deiner Energie.</span></h1>
+    <p class="sub">
+      PAVI liest deine Health-Daten und deinen Kalender, erkennt wann du Kraft hast —
+      und plant deinen Tag eigenständig um. Fokus, wenn du stark bist. Erholung, bevor du ausbrennst.
+    </p>
+    <div class="hero-cta">
+      <a class="btn btn-lg" href="#kalender">Kalender ansehen</a>
+      <a class="btn btn-ghost btn-lg" href="#usp">So denkt PAVI</a>
+    </div>
+    <div class="trust">
+      <span>🍎 <b>Apple Health</b> &amp; iCloud-Sync</span>
+      <span>🧠 <b>P-Score</b> statt Bauchgefühl</span>
+      <span>🔒 Deine Termine bleiben deine</span>
+    </div>
+  </div>
+</header>
+
+<!-- ========== USP ========== -->
+<section class="block" id="usp">
+  <div class="wrap">
+    <div class="eyebrow">Warum PAVI</div>
+    <h2>Kein weiterer Kalender.<br>Ein Agent, der mitdenkt.</h2>
+    <p class="section-sub">
+      Andere Tools zeigen dir nur, was ansteht. PAVI versteht, wie es dir geht — und handelt.
+      Ein Kreislauf aus Wahrnehmen, Entscheiden, Handeln und Erklären.
+    </p>
+
+    <div class="grid">
+      <div class="card">
+        <div class="ico">📊</div>
+        <h3>Der P-Score</h3>
+        <p>Aus Schlaf, HRV, Recovery und deiner Tageslast berechnet PAVI täglich deine Energie — eine nachvollziehbare Zahl, kein KI-Bauchgefühl.</p>
+      </div>
+      <div class="card">
+        <div class="ico">🔄</div>
+        <h3>Plant eigenständig um</h3>
+        <p>Roter Tag? PAVI verschiebt deine anspruchsvollsten Blöcke, schiebt Erholung ein und legt Deep Work in dein persönliches Energie-Hoch.</p>
+      </div>
+      <div class="card">
+        <div class="ico">💬</div>
+        <h3>Erklärt jeden Schritt</h3>
+        <p>„HRV 22 % unter Baseline — ich hab deinen Deep-Work-Block verschoben.“ Du bestätigst, passt an oder lehnst ab. PAVI lernt daraus.</p>
+      </div>
+    </div>
+
+    <div class="loop">
+      <div class="loop-step"><div class="n">01 · SENSE</div><h4>Wahrnehmen</h4><p>Health-Daten &amp; Kalender einlesen</p></div>
+      <div class="loop-step"><div class="n">02 · SCORE</div><h4>Bewerten</h4><p>P-Score berechnen</p></div>
+      <div class="loop-step"><div class="n">03 · REPLAN</div><h4>Handeln</h4><p>Tag intelligent umplanen</p></div>
+      <div class="loop-step"><div class="n">04 · EXPLAIN</div><h4>Erklären</h4><p>Nudge mit Begründung</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- ========== CALENDAR MOCKUP ========== -->
+<section class="block cal-section" id="kalender">
+  <div class="wrap">
+    <div class="eyebrow">Live-Demo</div>
+    <h2>Dein Kalender — von PAVI orchestriert</h2>
+    <p class="section-sub">
+      So sieht eine von PAVI geplante Woche aus. Öffne die interaktive Demo und erlebe,
+      wie der Agent live umplant, wenn sich deine Energie ändert.
+    </p>
+
+    <div class="cal-frame">
+      <div class="cal-topbar">
+        <span class="dot r"></span><span class="dot y"></span><span class="dot g"></span>
+        <span class="cal-url">app.pavi.ai/calendar</span>
+        <span class="cal-title">PAVI · Woche 27</span>
+      </div>
+
+      <div class="cal-grid-head">
+        <div></div>
+        <div>Mo <b>29</b></div>
+        <div>Di <b>30</b></div>
+        <div>Mi <b>01</b></div>
+        <div>Do <b>02</b></div>
+        <div>Fr <b>03</b></div>
+      </div>
+
+      <div class="cal-body">
+        <div class="cal-grid">
+          <!-- time gutter + cells: 6 rows -->
+          <div class="hr">08</div><div class="cell"></div><div class="cell"></div><div class="cell"></div><div class="cell"></div><div class="cell"></div>
+          <div class="hr">10</div><div class="cell"></div><div class="cell"></div><div class="cell"></div><div class="cell"></div><div class="cell"></div>
+          <div class="hr">12</div><div class="cell"></div><div class="cell"></div><div class="cell"></div><div class="cell"></div><div class="cell"></div>
+          <div class="hr">14</div><div class="cell"></div><div class="cell"></div><div class="cell"></div><div class="cell"></div><div class="cell"></div>
+          <div class="hr">16</div><div class="cell"></div><div class="cell"></div><div class="cell"></div><div class="cell"></div><div class="cell"></div>
+          <div class="hr">18</div><div class="cell"></div><div class="cell"></div><div class="cell"></div><div class="cell"></div><div class="cell"></div>
+        </div>
+
+        <!-- events positioned absolutely -->
+        <div class="ev work"  style="left:calc(56px + (100% - 56px)*0/5 + 4px); width:calc((100% - 56px)/5 - 8px); top:6px;   height:76px;">Deep Work<small>Energie-Hoch</small></div>
+        <div class="ev rec"   style="left:calc(56px + (100% - 56px)*0/5 + 4px); width:calc((100% - 56px)/5 - 8px); top:242px; height:46px;">Erholung</div>
+        <div class="ev meet"  style="left:calc(56px + (100% - 56px)*1/5 + 4px); width:calc((100% - 56px)/5 - 8px); top:80px;  height:52px;">Team-Sync<small>🔒 iCloud</small></div>
+        <div class="ev lock"  style="left:calc(56px + (100% - 56px)*1/5 + 4px); width:calc((100% - 56px)/5 - 8px); top:150px; height:44px;">Lunch<small>🔒 fix</small></div>
+        <div class="ev focus" style="left:calc(56px + (100% - 56px)*2/5 + 4px); width:calc((100% - 56px)/5 - 8px); top:6px;   height:64px;">Fokus<small>geschützt</small></div>
+        <div class="ev work"  style="left:calc(56px + (100% - 56px)*2/5 + 4px); width:calc((100% - 56px)/5 - 8px); top:158px; height:70px;">Deep Work</div>
+        <div class="ev rec"   style="left:calc(56px + (100% - 56px)*3/5 + 4px); width:calc((100% - 56px)/5 - 8px); top:96px;  height:50px;">Recovery-Block<small>PAVI eingefügt</small></div>
+        <div class="ev meet"  style="left:calc(56px + (100% - 56px)*3/5 + 4px); width:calc((100% - 56px)/5 - 8px); top:230px; height:48px;">Review</div>
+        <div class="ev focus" style="left:calc(56px + (100% - 56px)*4/5 + 4px); width:calc((100% - 56px)/5 - 8px); top:6px;   height:58px;">Schreib-Block<small>Ziel: Buch</small></div>
+        <div class="ev rec"   style="left:calc(56px + (100% - 56px)*4/5 + 4px); width:calc((100% - 56px)/5 - 8px); top:300px; height:52px;">Feierabend früh<small>P-Score gelb</small></div>
+
+        <!-- CENTER CTA OVERLAY -->
+        <div class="cal-overlay">
+          <div class="cal-cta">
+            <div class="halo">📅</div>
+            <h3>Öffne deinen PAVI-Kalender</h3>
+            <p>Interaktive Demo mit Check-in, P-Score und Live-Reschedule.</p>
+            <a class="btn btn-lg" href="PAVI_Kalender_Agent.html">Kalender öffnen →</a>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="cal-note">
+      <span>ⓘ</span>
+      <div><b>Hinweis:</b> Normalerweise steht hier als Zwischenschritt die echte Kalender-Integration (Google Calendar / Microsoft Graph / iCloud via EventKit). Für diese Demo führt der Button direkt zum interaktiven PAVI-Kalender-Agent.</div>
+    </div>
+  </div>
+</section>
+
+<!-- ========== FINAL CTA ========== -->
+<section class="final">
+  <div class="wrap">
+    <div class="eyebrow">Bereit?</div>
+    <h2>Lass deinen Tag für dich arbeiten.</h2>
+    <p class="section-sub">PAVI vergleicht dich mit dir — nicht mit einem Normwert. Und plant so, dass du durchhältst.</p>
+    <a class="btn btn-lg" href="PAVI_Kalender_Agent.html">PAVI-Demo starten →</a>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <div class="logo">PA<span>VI</span></div>
+    <div>dein holistischer Kalender-Agent · Wahrnehmen → Bewerten → Handeln → Erklären</div>
+    <div style="margin-top:8px; opacity:.7;">© 2026 PAVI · Viktoria Wieczorek · Kein medizinisches Diagnose-Tool</div>
+  </div>
+</footer>
+
+</body>
+</html>

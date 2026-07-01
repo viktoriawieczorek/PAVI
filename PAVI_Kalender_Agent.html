@@ -1,0 +1,911 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PAVI — Kalender-Agent</title>
+<style>
+  :root{
+    --bg:#0f0f11; --surface:#1a1a1f; --surface2:#22222a; --border:#2e2e3a;
+    --accent:#7c6ff7; --accent2:#5de8c0; --accent3:#f76f8e; --accent4:#f7c26f;
+    --text:#f0f0f5; --muted:#7a7a90; --radius:14px; --radius-sm:8px;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif; background:var(--bg); color:var(--text); height:100vh; overflow:hidden;}
+  .app{display:grid; grid-template-columns:230px 1fr; height:100vh;}
+
+  /* Sidebar */
+  .sidebar{background:var(--surface); border-right:1px solid var(--border); display:flex; flex-direction:column; padding:20px 14px;}
+  .logo{font-size:22px; font-weight:800; padding:6px 8px 4px;}
+  .logo span{color:var(--accent);}
+  .logo-sub{font-size:10px; color:var(--muted); padding:0 8px 16px; letter-spacing:.02em;}
+  .nav-label{font-size:10px; font-weight:600; color:var(--muted); text-transform:uppercase; letter-spacing:.08em; padding:12px 10px 6px;}
+  .nav-item{display:flex; align-items:center; gap:10px; padding:10px; border-radius:var(--radius-sm); font-size:14px; font-weight:500; color:var(--muted); cursor:pointer; border:none; background:none; width:100%; text-align:left;}
+  .nav-item:hover{background:var(--surface2); color:var(--text);}
+  .nav-item.active{background:rgba(124,111,247,.15); color:var(--accent);}
+  .nav-item .icon{font-size:16px; width:20px; text-align:center;}
+
+  /* Ecosystem sync box */
+  .sync-box{margin-top:14px; background:var(--surface2); border:1px solid var(--border); border-radius:var(--radius-sm); padding:12px;}
+  .sync-title{font-size:11px; font-weight:700; display:flex; align-items:center; gap:6px; margin-bottom:10px;}
+  .sync-row{display:flex; align-items:center; gap:8px; font-size:12px; color:var(--muted); padding:4px 0;}
+  .sync-row .dot{width:7px; height:7px; border-radius:50%; background:var(--accent2); animation:pulse 1.6s infinite; flex:none;}
+  .sync-note{font-size:10px; color:var(--muted); margin-top:8px; line-height:1.4;}
+  @keyframes pulse{0%,100%{opacity:1;}50%{opacity:.25;}}
+
+  .sidebar-foot{margin-top:auto; border-top:1px solid var(--border); padding-top:14px; display:flex; align-items:center; gap:10px;}
+  .avatar{width:34px; height:34px; border-radius:50%; background:linear-gradient(135deg,var(--accent),var(--accent2)); display:flex; align-items:center; justify-content:center; font-size:13px; font-weight:700; color:#111;}
+  .user-name{font-size:13px; font-weight:600;} .user-plan{font-size:11px; color:var(--muted);}
+
+  /* Main */
+  .main{overflow-y:auto; padding:24px 28px;}
+  .topbar{display:flex; align-items:center; justify-content:space-between; margin-bottom:8px;}
+  .topbar h1{font-size:20px; font-weight:700;}
+  .topbar .date{font-size:13px; color:var(--muted);}
+  .agent-status{font-size:12px; color:var(--muted); display:flex; align-items:center; gap:7px; margin-bottom:18px;}
+  .agent-status .pip{width:8px; height:8px; border-radius:50%; background:var(--accent2); animation:pulse 1.6s infinite;}
+  .btn{border:none; border-radius:var(--radius-sm); padding:10px 16px; font-size:13px; font-weight:600; cursor:pointer; font-family:inherit;}
+  .btn-primary{background:var(--accent); color:#fff;} .btn-primary:hover{filter:brightness(1.1);}
+  .btn-primary:disabled{opacity:.5; cursor:default;}
+  .btn-ghost{background:var(--surface2); color:var(--text);} .btn-ghost:hover{background:var(--border);}
+
+  .grid{display:grid; grid-template-columns:1fr 320px; gap:20px;}
+  .card{background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); padding:18px;}
+  .card h3{font-size:13px; font-weight:600; color:var(--muted); text-transform:uppercase; letter-spacing:.05em; margin-bottom:14px; display:flex; align-items:center; justify-content:space-between;}
+  .legend{display:flex; gap:12px; font-size:10px; color:var(--muted); text-transform:none; letter-spacing:0; font-weight:500;}
+  .legend span{display:flex; align-items:center; gap:4px;}
+  .legend i{width:9px; height:9px; border-radius:2px; display:inline-block;}
+
+  /* Calendar */
+  .cal{position:relative; height:720px;}
+  .hourrow{display:flex; align-items:flex-start; height:45px; position:relative;}
+  .hourlabel{width:44px; font-size:11px; color:var(--muted); flex:none; transform:translateY(-6px);}
+  .hourline{flex:1; border-top:1px solid var(--border);}
+  .events{position:absolute; left:52px; right:8px; top:0; bottom:0;}
+  .event{position:absolute; left:0; right:0; border-radius:var(--radius-sm); padding:6px 10px; font-size:12px; overflow:hidden; border-left:3px solid; transition:top .7s cubic-bezier(.4,0,.2,1), height .7s cubic-bezier(.4,0,.2,1), opacity .4s, background .4s; cursor:default;}
+  .event .ev-title{font-weight:600; display:flex; align-items:center; gap:5px;}
+  .event .ev-time{font-size:10px; opacity:.7; margin-top:2px;}
+  .ev-deep{background:rgba(124,111,247,.16); border-color:var(--accent);}
+  .ev-meeting{background:rgba(247,111,142,.14); border-color:var(--accent3);}
+  .ev-admin{background:rgba(247,194,111,.14); border-color:var(--accent4);}
+  .ev-recover{background:rgba(93,232,192,.15); border-color:var(--accent2);}
+  .ev-goal{background:rgba(93,232,192,.10); border-color:var(--accent2); border-left-style:dashed;}
+  .lock{font-size:9px; opacity:.6;}
+  .event.moved{animation:flash 1.2s ease;}
+  .event.newev{animation:pop .6s ease;}
+  @keyframes flash{0%{box-shadow:0 0 0 0 rgba(124,111,247,.6);}100%{box-shadow:0 0 0 8px rgba(124,111,247,0);}}
+  @keyframes pop{0%{transform:scale(.8); opacity:0;}100%{transform:scale(1); opacity:1;}}
+  .ev-badge{display:inline-block; font-size:9px; font-weight:700; padding:1px 5px; border-radius:4px; vertical-align:middle;}
+  .badge-moved{background:var(--accent); color:#fff;} .badge-new{background:var(--accent2); color:#111;}
+  .badge-synced{background:var(--surface2); color:var(--muted); font-weight:600;}
+
+  /* Balance gauge */
+  .gauge-wrap{display:flex; flex-direction:column; align-items:center; gap:6px;}
+  .gauge{position:relative; width:150px; height:150px;}
+  .gauge svg{transform:rotate(-90deg);}
+  .gauge .val{position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center;}
+  .gauge .num{font-size:38px; font-weight:800; line-height:1;}
+  .gauge .lbl{font-size:11px; color:var(--muted); margin-top:2px;}
+  .score-state{font-size:12px; font-weight:600; padding:4px 12px; border-radius:20px;}
+
+  /* Quick check-in */
+  .checkin-row{margin-bottom:16px;}
+  .checkin-row .q{font-size:12px; margin-bottom:8px; display:flex; justify-content:space-between;}
+  .checkin-row .q .val{color:var(--accent2); font-weight:600;}
+  .pills{display:flex; gap:6px;}
+  .pill{flex:1; text-align:center; padding:9px 0; border-radius:var(--radius-sm); background:var(--surface2); border:1px solid var(--border); font-size:15px; cursor:pointer; transition:all .15s; user-select:none;}
+  .pill:hover{border-color:var(--accent);}
+  .pill.sel{background:rgba(124,111,247,.22); border-color:var(--accent); color:var(--text);}
+  .checkin-foot{font-size:10px; color:var(--muted); margin-top:6px; display:flex; align-items:center; gap:6px;}
+  .checkin-foot .live{width:6px; height:6px; border-radius:50%; background:var(--accent4);}
+
+  /* Agent loop stepper */
+  .loop{display:flex; gap:6px; margin:14px 0 4px;}
+  .step{flex:1; text-align:center; font-size:10px; color:var(--muted); position:relative;}
+  .step .dot{width:22px; height:22px; border-radius:50%; background:var(--surface2); border:1px solid var(--border); margin:0 auto 5px; display:flex; align-items:center; justify-content:center; font-size:11px;}
+  .step.on .dot{background:var(--accent); border-color:var(--accent); color:#fff;}
+  .step.done .dot{background:var(--accent2); border-color:var(--accent2); color:#111;}
+  .step.on{color:var(--text);}
+
+  /* Nudges / popups */
+  .nudge-stack{position:fixed; right:22px; bottom:22px; width:350px; display:flex; flex-direction:column; gap:12px; z-index:50;}
+  .nudge{background:var(--surface); border:1px solid var(--border); border-left:3px solid var(--accent); border-radius:var(--radius); padding:14px 16px; box-shadow:0 12px 30px rgba(0,0,0,.5); animation:slidein .4s ease;}
+  @keyframes slidein{from{transform:translateX(30px); opacity:0;}to{transform:translateX(0); opacity:1;}}
+  .nudge .n-head{display:flex; align-items:center; gap:8px; font-size:12px; font-weight:700; margin-bottom:6px;}
+  .nudge .n-dot{width:8px; height:8px; border-radius:50%; background:var(--accent);}
+  .nudge .n-time{margin-left:auto; font-size:10px; color:var(--muted); font-weight:500;}
+  .nudge .n-body{font-size:13px; line-height:1.5; color:var(--text); margin-bottom:12px;}
+  .nudge .n-actions{display:flex; gap:8px;}
+  .nudge .n-actions button{flex:1; font-size:12px; padding:7px; border-radius:6px; border:none; cursor:pointer; font-weight:600; font-family:inherit;}
+  .n-accept{background:var(--accent2); color:#111;} .n-adjust{background:var(--surface2); color:var(--text);} .n-reject{background:var(--surface2); color:var(--muted);}
+
+  /* Goals page */
+  .goals-list{display:flex; flex-direction:column; gap:12px;}
+  .goal{background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); padding:16px; display:flex; align-items:center; gap:14px;}
+  .goal .g-icon{width:40px; height:40px; border-radius:10px; display:flex; align-items:center; justify-content:center; font-size:18px; flex:none;}
+  .goal .g-main{flex:1;}
+  .goal .g-title{font-size:14px; font-weight:600;}
+  .goal .g-meta{font-size:11px; color:var(--muted); margin-top:3px;}
+  .prio{font-size:10px; font-weight:700; padding:3px 9px; border-radius:20px;}
+  .prio-high{background:rgba(247,111,142,.2); color:var(--accent3);}
+  .prio-mid{background:rgba(247,194,111,.2); color:var(--accent4);}
+  .prio-low{background:rgba(122,122,144,.2); color:var(--muted);}
+  .addbar{display:flex; gap:8px; margin-top:16px; flex-wrap:wrap;}
+  .addbar input,.addbar select{background:var(--surface2); border:1px solid var(--border); color:var(--text); border-radius:var(--radius-sm); padding:10px; font-size:13px; font-family:inherit;}
+  .addbar input{flex:1; min-width:180px;}
+  .settings-block{margin-top:22px;}
+  .toggle-row{display:flex; align-items:center; justify-content:space-between; padding:12px 0; border-bottom:1px solid var(--border); font-size:13px; gap:16px;}
+  .toggle-row:last-child{border:none;}
+  .sw{width:40px; height:22px; background:var(--surface2); border-radius:20px; position:relative; cursor:pointer; border:1px solid var(--border); flex:none;}
+  .sw.on{background:var(--accent);}
+  .sw::after{content:''; position:absolute; width:16px; height:16px; border-radius:50%; background:#fff; top:2px; left:2px; transition:left .2s;}
+  .sw.on::after{left:20px;}
+  .hint{font-size:10px; color:var(--muted); margin-top:2px;}
+  .hidden{display:none;}
+
+  /* Calendar layout: view + persistent dashboard */
+  .cal-layout{display:grid; grid-template-columns:1fr 320px; gap:20px; align-items:start;}
+  .cal-main{min-width:0;}
+  .cal-dash{position:sticky; top:0;}
+  @media(max-width:1200px){ .cal-layout{grid-template-columns:1fr;} }
+
+  /* Segmented control (Tag/Woche/Monat) */
+  .segmented{display:inline-flex; background:var(--surface2); border:1px solid var(--border); border-radius:var(--radius-sm); padding:3px; gap:3px;}
+  .seg{border:none; background:none; color:var(--muted); font-family:inherit; font-size:13px; font-weight:600; padding:6px 16px; border-radius:6px; cursor:pointer;}
+  .seg:hover{color:var(--text);}
+  .seg.active{background:var(--accent); color:#fff;}
+
+  /* Week/Month shared: nav row, legend, stats, banner */
+  .cal-nav-row{display:flex; align-items:center; justify-content:space-between; margin-bottom:18px; flex-wrap:wrap; gap:12px;}
+  .cal-range-label{font-size:14px; color:var(--muted); min-width:170px; text-align:center;}
+  .cal-nav-btn{background:var(--surface2); border:1px solid var(--border); color:var(--text); border-radius:var(--radius-sm); width:32px; height:32px; display:flex; align-items:center; justify-content:center; cursor:pointer; font-size:16px;}
+  .cal-nav-btn:hover{background:var(--border);}
+  .cal-legend{display:flex; gap:16px; flex-wrap:wrap;}
+  .cal-legend-item{display:flex; align-items:center; gap:7px; font-size:12px; color:var(--muted);}
+  .cal-legend-dot{width:10px; height:10px; border-radius:2px; flex-shrink:0;}
+  .cal-stats{display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:14px; margin-bottom:20px;}
+  .cal-stat{background:var(--surface); border:1px solid var(--border); border-radius:var(--radius-sm); padding:14px 16px;}
+  .cal-stat .csl{font-size:11px; color:var(--muted); margin-bottom:5px;}
+  .cal-stat .csv{font-size:24px; font-weight:800;}
+  .cal-stat .css{font-size:11px; color:var(--muted); margin-top:3px;}
+  .cal-ai-banner{background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); padding:16px 20px; margin-top:20px; display:flex; gap:14px; align-items:flex-start;}
+  .cal-ai-icon{font-size:20px; flex-shrink:0; margin-top:1px; color:var(--accent);}
+  .cal-ai-text{font-size:13px; line-height:1.65; color:var(--text);}
+  .cal-ai-text strong{color:var(--accent); font-weight:600;}
+
+  /* Week grid */
+  .cal-grid-outer{display:grid; grid-template-columns:48px repeat(5,minmax(0,1fr)); border:1px solid var(--border); border-radius:var(--radius); overflow:hidden; background:var(--surface);}
+  .cal-corner{background:var(--surface2); border-bottom:1px solid var(--border); border-right:1px solid var(--border);}
+  .cal-day-header{background:var(--surface2); border-bottom:1px solid var(--border); border-right:1px solid var(--border); padding:10px 6px; text-align:center; font-size:11px; color:var(--muted);}
+  .cal-day-header:last-child{border-right:none;}
+  .cal-day-header .cal-num{display:block; font-size:20px; font-weight:700; color:var(--text); margin-top:2px;}
+  .cal-day-header.cal-today{color:var(--accent);}
+  .cal-day-header.cal-today .cal-num{background:var(--accent); color:#fff; border-radius:50%; width:32px; height:32px; display:flex; align-items:center; justify-content:center; margin:3px auto 0; font-size:16px;}
+  .cal-time-col{background:var(--surface2); border-right:1px solid var(--border);}
+  .cal-time-cell{height:52px; display:flex; align-items:flex-start; justify-content:flex-end; padding:5px 8px 0 0; font-size:10px; color:var(--muted); border-bottom:1px solid var(--border);}
+  .cal-time-cell:last-child{border-bottom:none;}
+  .cal-day-col{position:relative; border-right:1px solid var(--border);}
+  .cal-day-col:last-child{border-right:none;}
+  .cal-hour-row{height:52px; border-bottom:1px solid var(--border);}
+  .cal-hour-row:last-child{border-bottom:none;}
+  .cal-day-col.cal-today-col{background:rgba(124,111,247,0.04);}
+  .ev{position:absolute; left:3px; right:3px; border-radius:6px; padding:4px 6px; font-size:11px; overflow:hidden; cursor:pointer; box-sizing:border-box; transition:filter .15s;}
+  .ev:hover{filter:brightness(1.15);}
+  .ev .ev-name{font-weight:600; line-height:1.3; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+  .ev .ev-t{font-size:10px; opacity:.75; margin-top:1px;}
+  .ev-ical{background:rgba(55,138,221,0.18); border-left:3px solid #378add; color:#7ec4f8;}
+  .ev-goal{background:rgba(124,111,247,0.22); border-left:3px solid var(--accent); color:#c4beff;}
+  .ev-rec{background:rgba(93,232,192,0.18); border-left:3px solid var(--accent2); color:#5de8c0;}
+  .ev-peak{background:rgba(247,194,111,0.12); border-left:3px solid var(--accent4); color:var(--accent4);}
+
+  /* Month grid */
+  .month-grid{display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); border:1px solid var(--border); border-radius:var(--radius); overflow:hidden; background:var(--surface);}
+  .month-dow{background:var(--surface2); border-bottom:1px solid var(--border); border-right:1px solid var(--border); padding:9px 6px; text-align:center; font-size:11px; font-weight:600; color:var(--muted);}
+  .month-dow:nth-child(7){border-right:none;}
+  .month-cell{min-height:104px; border-right:1px solid var(--border); border-bottom:1px solid var(--border); padding:6px 7px; position:relative;}
+  .month-cell:nth-child(7n){border-right:none;}
+  .month-cell.mc-out{background:rgba(0,0,0,0.18);}
+  .month-cell.mc-today{background:rgba(124,111,247,0.06);}
+  .mc-num{font-size:12px; font-weight:700; color:var(--text); margin-bottom:5px;}
+  .mc-out .mc-num{color:var(--muted); font-weight:500;}
+  .mc-today .mc-num{background:var(--accent); color:#fff; border-radius:50%; width:22px; height:22px; display:flex; align-items:center; justify-content:center; font-size:11px;}
+  .mc-ev{font-size:10px; border-radius:4px; padding:2px 5px; margin-bottom:3px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; border-left:2px solid;}
+  .mc-more{font-size:10px; color:var(--muted);}
+</style>
+</head>
+<body>
+<div class="app">
+  <!-- Sidebar -->
+  <aside class="sidebar">
+    <div class="logo">PA<span>VI</span></div>
+    <div class="logo-sub">dein holistischer Kalender-Agent</div>
+    <div class="nav-label">Ansicht</div>
+    <button class="nav-item active" data-view="calendar"><span class="icon">🗓️</span> Kalender</button>
+    <button class="nav-item" data-view="goals"><span class="icon">🎯</span> Ziele &amp; Settings</button>
+
+    <div class="nav-label">Verbundenes Ökosystem</div>
+    <div class="sync-box">
+      <div class="sync-title"> Apple</div>
+      <div class="sync-row"><span class="dot"></span> iCloud Kalender <span style="margin-left:auto; color:var(--accent2);">sync</span></div>
+      <div class="sync-row"><span class="dot"></span> Apple Health <span style="margin-left:auto; color:var(--accent2);">sync</span></div>
+      <div class="sync-row"><span class="dot"></span> Apple Watch <span style="margin-left:auto; color:var(--accent2);">live</span></div>
+      <div class="sync-note">Termine kommen aus deinem iCloud-Kalender. PAVI verschiebt sie nicht ohne dich — es plant Fokus- &amp; Erholungsblöcke drumherum.</div>
+    </div>
+
+    <div class="sidebar-foot">
+      <div class="avatar">V</div>
+      <div><div class="user-name">Viktoria</div><div class="user-plan">PAVI Pro</div></div>
+    </div>
+  </aside>
+
+  <!-- Main -->
+  <main class="main">
+    <!-- ============ CALENDAR VIEW ============ -->
+    <section id="view-calendar">
+      <div class="topbar">
+        <div><h1 id="calHeading">Deine Woche</h1><div class="date" id="today"></div></div>
+        <div style="display:flex; align-items:center; gap:14px;">
+          <div class="segmented" id="calModes">
+            <button class="seg" data-mode="day">Tag</button>
+            <button class="seg active" data-mode="week">Woche</button>
+            <button class="seg" data-mode="month">Monat</button>
+          </div>
+          <button class="btn btn-primary" id="replanBtn">✦ Jetzt neu planen</button>
+        </div>
+      </div>
+      <div class="agent-status"><span class="pip"></span> <span id="agentStatus">PAVI beobachtet deinen Kalender & deine Health-Daten …</span></div>
+
+      <div class="cal-layout">
+      <div class="cal-main">
+      <!-- DAY MODE -->
+      <div id="cal-day" class="hidden">
+        <div class="card">
+          <h3>Tagesplan
+            <div class="legend">
+              <span><i style="background:var(--accent3)"></i>iCloud-Termin</span>
+              <span><i style="background:var(--accent)"></i>Fokus</span>
+              <span><i style="background:var(--accent2)"></i>Erholung/Ziel</span>
+            </div>
+          </h3>
+          <div class="cal" id="cal"></div>
+        </div>
+      </div><!-- /cal-day -->
+
+      <!-- WEEK MODE -->
+      <div id="cal-week">
+        <div class="cal-stats">
+          <div class="cal-stat"><div class="csl">Ziel-Blöcke diese Woche</div><div class="csv" style="color:var(--accent)">8.5h</div><div class="css">auto-geplant von PAVI</div></div>
+          <div class="cal-stat"><div class="csl">Recovery-Blöcke</div><div class="csv" style="color:var(--accent2)">5h</div><div class="css">basierend auf Energie-Daten</div></div>
+          <div class="cal-stat"><div class="csl">iCloud-Konflikte vermieden</div><div class="csv" style="color:#7ec4f8">3</div><div class="css">automatisch umgeplant</div></div>
+          <div class="cal-stat"><div class="csl">P-Score Prognose Fr.</div><div class="csv" style="color:var(--accent2)">82</div><div class="css">+4 vs. ungeplant</div></div>
+        </div>
+
+        <div class="cal-nav-row">
+          <div style="display:flex; gap:8px; align-items:center;">
+            <button class="cal-nav-btn" id="weekPrev">‹</button>
+            <span class="cal-range-label" id="weekLabel">–</span>
+            <button class="cal-nav-btn" id="weekNext">›</button>
+          </div>
+          <div class="cal-legend">
+            <div class="cal-legend-item"><div class="cal-legend-dot" style="background:#378add"></div>iCloud-Termin</div>
+            <div class="cal-legend-item"><div class="cal-legend-dot" style="background:var(--accent)"></div>Ziel-Block (PAVI)</div>
+            <div class="cal-legend-item"><div class="cal-legend-dot" style="background:var(--accent2)"></div>Recovery (PAVI)</div>
+            <div class="cal-legend-item"><div class="cal-legend-dot" style="background:var(--accent4)"></div>Peak-Energie</div>
+          </div>
+        </div>
+
+        <div class="cal-grid-outer">
+          <div class="cal-corner"></div>
+          <div class="cal-day-header" id="wch-0"></div>
+          <div class="cal-day-header" id="wch-1"></div>
+          <div class="cal-day-header" id="wch-2"></div>
+          <div class="cal-day-header" id="wch-3"></div>
+          <div class="cal-day-header" id="wch-4"></div>
+          <div class="cal-time-col" id="weekTimes"></div>
+          <div class="cal-day-col" id="wcol-0"></div>
+          <div class="cal-day-col" id="wcol-1"></div>
+          <div class="cal-day-col" id="wcol-2"></div>
+          <div class="cal-day-col" id="wcol-3"></div>
+          <div class="cal-day-col" id="wcol-4"></div>
+        </div>
+
+        <div class="cal-ai-banner">
+          <div class="cal-ai-icon">✦</div>
+          <div class="cal-ai-text">
+            <strong>PAVI hat deine Woche optimiert.</strong>
+            Um deine iCloud-Termine herum sind Ziel- und Recovery-Blöcke automatisch geplant. Donnerstag hatte wenig Fokuszeit — PAVI hat einen zusätzlichen Ziel-Block eingefügt. Freitagnachmittag zeigt dein HRV niedrige Werte, daher ein Recovery-Block. Diese Woche wurden <strong>3 Konflikte mit iCloud-Terminen vermieden</strong>.
+          </div>
+        </div>
+      </div><!-- /cal-week -->
+
+      <!-- MONTH MODE -->
+      <div id="cal-month" class="hidden">
+        <div class="cal-stats">
+          <div class="cal-stat"><div class="csl">Fokus-Tage geschützt</div><div class="csv" style="color:var(--accent)">12</div><div class="css">diesen Monat</div></div>
+          <div class="cal-stat"><div class="csl">Ziel-Blöcke gesamt</div><div class="csv" style="color:var(--accent2)">34h</div><div class="css">auf deine Ziele eingeplant</div></div>
+          <div class="cal-stat"><div class="csl">iCloud-Termine</div><div class="csv" style="color:#7ec4f8">41</div><div class="css">gesynct & berücksichtigt</div></div>
+          <div class="cal-stat"><div class="csl">Ø P-Score</div><div class="csv" style="color:var(--accent2)">76</div><div class="css">+9 vs. Vormonat</div></div>
+        </div>
+
+        <div class="cal-nav-row">
+          <div style="display:flex; gap:8px; align-items:center;">
+            <button class="cal-nav-btn" id="monthPrev">‹</button>
+            <span class="cal-range-label" id="monthLabel">–</span>
+            <button class="cal-nav-btn" id="monthNext">›</button>
+          </div>
+          <div class="cal-legend">
+            <div class="cal-legend-item"><div class="cal-legend-dot" style="background:#378add"></div>iCloud-Termin</div>
+            <div class="cal-legend-item"><div class="cal-legend-dot" style="background:var(--accent)"></div>Ziel-Block</div>
+            <div class="cal-legend-item"><div class="cal-legend-dot" style="background:var(--accent2)"></div>Recovery</div>
+          </div>
+        </div>
+
+        <div class="month-grid" id="monthGrid"></div>
+
+        <div class="cal-ai-banner">
+          <div class="cal-ai-icon">✦</div>
+          <div class="cal-ai-text">
+            <strong>Monatsblick.</strong>
+            PAVI verteilt deine Langzeit-Ziele über den Monat und legt Recovery-Tage rund um dichte iCloud-Wochen. So bleibt deine Work-Life-Balance über Wochen hinweg stabil, nicht nur an einzelnen Tagen.
+          </div>
+        </div>
+      </div><!-- /cal-month -->
+      </div><!-- /cal-main -->
+
+      <!-- PERSISTENT ENERGY DASHBOARD (immer sichtbar) -->
+      <aside class="cal-dash">
+        <div class="card" style="margin-bottom:20px;">
+          <h3>Work-Life-Balance</h3>
+          <div class="gauge-wrap">
+            <div class="gauge">
+              <svg width="150" height="150">
+                <circle cx="75" cy="75" r="62" fill="none" stroke="var(--surface2)" stroke-width="12"/>
+                <circle id="gaugeArc" cx="75" cy="75" r="62" fill="none" stroke="var(--accent)" stroke-width="12" stroke-linecap="round" stroke-dasharray="389" stroke-dashoffset="120"/>
+              </svg>
+              <div class="val"><div class="num" id="scoreNum">—</div><div class="lbl">P-Score</div></div>
+            </div>
+            <div class="score-state" id="scoreState">berechne…</div>
+          </div>
+          <div class="loop" id="loop">
+            <div class="step" data-step="0"><div class="dot">👁️</div>Sense</div>
+            <div class="step" data-step="1"><div class="dot">🧮</div>Score</div>
+            <div class="step" data-step="2"><div class="dot">🔀</div>Replan</div>
+            <div class="step" data-step="3"><div class="dot">💬</div>Explain</div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>Health Check-in</h3>
+          <div class="checkin-row">
+            <div class="q">Wie hast du geschlafen? <span class="val" id="sleepV">gut</span></div>
+            <div class="pills" data-metric="sleep">
+              <div class="pill" data-v="1">😴</div>
+              <div class="pill" data-v="2">🥱</div>
+              <div class="pill sel" data-v="3">🙂</div>
+              <div class="pill" data-v="4">😃</div>
+              <div class="pill" data-v="5">🤩</div>
+            </div>
+          </div>
+          <div class="checkin-row">
+            <div class="q">Energie gerade <span class="val" id="energyV">mittel</span></div>
+            <div class="pills" data-metric="energy">
+              <div class="pill" data-v="1">🪫</div>
+              <div class="pill" data-v="2">😕</div>
+              <div class="pill sel" data-v="3">😐</div>
+              <div class="pill" data-v="4">💪</div>
+              <div class="pill" data-v="5">⚡</div>
+            </div>
+          </div>
+          <div class="checkin-row">
+            <div class="q">Stress-Level <span class="val" id="stressV">okay</span></div>
+            <div class="pills" data-metric="stress">
+              <div class="pill sel" data-v="1">😌</div>
+              <div class="pill" data-v="2">🙂</div>
+              <div class="pill" data-v="3">😐</div>
+              <div class="pill" data-v="4">😣</div>
+              <div class="pill" data-v="5">🥵</div>
+            </div>
+          </div>
+          <div class="checkin-foot"><span class="live"></span> Manuelles Check-in · ergänzt Apple-Health-Baselines · PAVI reagiert sofort</div>
+        </div>
+      </aside>
+      </div><!-- /cal-layout -->
+    </section>
+
+    <!-- ============ GOALS / SETTINGS VIEW ============ -->
+    <section id="view-goals" class="hidden">
+      <div class="topbar">
+        <div><h1>Ziele &amp; Settings</h1><div class="date">PAVI optimiert deinen Kalender langfristig auf diese Ziele</div></div>
+      </div>
+
+      <div class="card" style="max-width:760px;">
+        <h3>Deine Langzeit-Ziele</h3>
+        <div class="goals-list" id="goalsList"></div>
+        <div class="addbar">
+          <input type="text" id="goalInput" placeholder="Neues Ziel, z. B. „3× pro Woche Sport“">
+          <select id="goalCat">
+            <option value="career">💼 Karriere</option>
+            <option value="health">🌿 Gesundheit</option>
+            <option value="personal">✨ Privat</option>
+          </select>
+          <select id="goalPrio">
+            <option value="high">Hoch</option>
+            <option value="mid" selected>Mittel</option>
+            <option value="low">Niedrig</option>
+          </select>
+          <button class="btn btn-primary" id="addGoal">Hinzufügen</button>
+        </div>
+      </div>
+
+      <div class="card settings-block" style="max-width:760px;">
+        <h3>Agent-Verhalten</h3>
+        <div class="toggle-row"><div>Proaktive Popups über den Tag<div class="hint">PAVI meldet sich von selbst, wenn sich eine bessere Planung ergibt</div></div><div class="sw on" id="swProactive" data-t></div></div>
+        <div class="toggle-row"><div>Sofort reagieren auf Check-in<div class="hint">Neuer Vorschlag, sobald du Health-Daten oder Ziele änderst</div></div><div class="sw on" id="swReactive" data-t></div></div>
+        <div class="toggle-row"><div>iCloud-Termine nie automatisch verschieben<div class="hint">An = PAVI fragt immer erst per Popup, bevor ein Termin bewegt wird</div></div><div class="sw on" data-t></div></div>
+        <div class="toggle-row"><div>Burnout-Schutz bei rotem P-Score (&lt;45)<div class="hint">Erzwingt Erholungsblock, reduziert Fokus-Last</div></div><div class="sw on" data-t></div></div>
+      </div>
+
+      <div class="card settings-block" style="max-width:760px;">
+        <h3>Datenschutz</h3>
+        <div class="toggle-row"><div>Health-Rohdaten in der Cloud verarbeiten<div class="hint">Aus = nur aggregierter P-Score verlässt dein Gerät</div></div><div class="sw" data-t></div></div>
+        <div class="toggle-row"><div>Wöchentlicher Wellbeing-Report<div class="hint">Zusammenfassung deiner Energie- &amp; Balance-Muster</div></div><div class="sw on" data-t></div></div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<div class="nudge-stack" id="nudges"></div>
+
+<script>
+// ---------- Navigation ----------
+document.querySelectorAll('.nav-item').forEach(b=>{
+  b.onclick=()=>{
+    document.querySelectorAll('.nav-item').forEach(x=>x.classList.remove('active'));
+    b.classList.add('active');
+    const v=b.dataset.view;
+    document.getElementById('view-calendar').classList.toggle('hidden', v!=='calendar');
+    document.getElementById('view-goals').classList.toggle('hidden', v!=='goals');
+  };
+});
+
+// ---------- Date ----------
+document.getElementById('today').textContent =
+  new Date().toLocaleDateString('de-DE',{weekday:'long', day:'numeric', month:'long'});
+
+// ---------- Calendar model ----------
+const START=6, END=22, PXH=45;
+// synced = from iCloud (fixed, PAVI won't move without asking). flex = PAVI-managed blocks.
+let events = [
+  {id:'e1', title:'Team Standup',      type:'meeting', synced:true,  start:8,    dur:0.5},
+  {id:'e2', title:'Fokus: Pitch',      type:'deep',    synced:false, start:9,    dur:2.5},
+  {id:'e3', title:'Investor Call',     type:'meeting', synced:true,  start:11.5, dur:1},
+  {id:'e4', title:'Fokus: Produkt',    type:'deep',    synced:false, start:13,   dur:2},
+  {id:'e5', title:'Admin & Mails',     type:'admin',   synced:false, start:15,   dur:1},
+  {id:'e6', title:'Kunden-Workshop',   type:'meeting', synced:true,  start:16,   dur:2},
+];
+const typeClass={deep:'ev-deep',meeting:'ev-meeting',admin:'ev-admin',recover:'ev-recover',goal:'ev-goal'};
+function fmt(t){const h=Math.floor(t),m=Math.round((t-h)*60);return `${h}:${m.toString().padStart(2,'0')}`;}
+
+function renderCal(){
+  const cal=document.getElementById('cal');
+  cal.innerHTML='';
+  for(let h=START;h<=END;h++){
+    const row=document.createElement('div'); row.className='hourrow';
+    row.innerHTML=`<div class="hourlabel">${h}:00</div><div class="hourline"></div>`;
+    cal.appendChild(row);
+  }
+  const layer=document.createElement('div'); layer.className='events'; layer.id='evLayer';
+  cal.appendChild(layer);
+  [...events].sort((a,b)=>a.start-b.start).forEach(ev=>{
+    const el=document.createElement('div');
+    el.className='event '+typeClass[ev.type];
+    if(ev.moved) el.classList.add('moved');
+    if(ev.isNew) el.classList.add('newev');
+    el.id='ev-'+ev.id;
+    el.style.top=((ev.start-START)*PXH)+'px';
+    el.style.height=(ev.dur*PXH-4)+'px';
+    let badge='';
+    if(ev.moved) badge='<span class="ev-badge badge-moved">verschoben</span>';
+    else if(ev.isNew) badge='<span class="ev-badge badge-new">neu</span>';
+    else if(ev.synced) badge='<span class="ev-badge badge-synced">🔒 iCloud</span>';
+    el.innerHTML=`<div class="ev-title">${ev.title} ${badge}</div><div class="ev-time">${fmt(ev.start)}–${fmt(ev.start+ev.dur)}</div>`;
+    layer.appendChild(el);
+  });
+}
+renderCal();
+
+// ---------- Health check-in (manual) ----------
+const health={sleep:3, energy:3, stress:1};
+const labelMap={
+  sleep:{1:'sehr schlecht',2:'schlecht',3:'gut',4:'sehr gut',5:'top'},
+  energy:{1:'leer',2:'niedrig',3:'mittel',4:'hoch',5:'voll'},
+  stress:{1:'entspannt',2:'okay',3:'mittel',4:'hoch',5:'sehr hoch'}
+};
+document.querySelectorAll('.pills').forEach(group=>{
+  const metric=group.dataset.metric;
+  group.querySelectorAll('.pill').forEach(p=>{
+    p.onclick=()=>{
+      group.querySelectorAll('.pill').forEach(x=>x.classList.remove('sel'));
+      p.classList.add('sel');
+      health[metric]=+p.dataset.v;
+      document.getElementById(metric+'V').textContent=labelMap[metric][health[metric]];
+      paintScore();
+      onDataChange('checkin');
+    };
+  });
+});
+
+// ---------- P-Score ----------
+function computeScore(){
+  // manual check-in (1-5) → 0-100 each; stress inverted
+  const sleepScore=(health.sleep/5)*100;
+  const energyScore=(health.energy/5)*100;
+  const stressScore=((6-health.stress)/5)*100;
+  // overcommit penalty: total meeting+deep load
+  const load=events.filter(e=>e.type==='meeting'||e.type==='deep').reduce((s,e)=>s+e.dur,0);
+  const penalty=Math.max(0,(load-7)*6);
+  // recovery bonus
+  const hasRecovery=events.some(e=>e.type==='recover');
+  const bonus=hasRecovery?6:0;
+  let s=0.34*sleepScore+0.33*energyScore+0.33*stressScore-penalty+bonus;
+  return Math.max(0,Math.min(100,Math.round(s)));
+}
+function scoreColor(s){return s>=70?'var(--accent2)':s>=45?'var(--accent4)':'var(--accent3)';}
+function scoreLabel(s){return s>=70?'Balance · grün':s>=45?'Belastet · gelb':'Burnout-Risiko · rot';}
+function stateBg(s){return s>=70?'rgba(93,232,192,.18)':s>=45?'rgba(247,194,111,.18)':'rgba(247,111,142,.18)';}
+
+function paintScore(){
+  const s=computeScore();
+  document.getElementById('scoreNum').textContent=s;
+  const arc=document.getElementById('gaugeArc');
+  const C=389; arc.style.strokeDashoffset=C-(s/100)*C;
+  arc.style.stroke=scoreColor(s);
+  const st=document.getElementById('scoreState');
+  st.textContent=scoreLabel(s);
+  st.style.background=stateBg(s);
+  st.style.color=scoreColor(s);
+  return s;
+}
+paintScore();
+
+// ---------- Nudges / Popups ----------
+function nowTime(){return new Date().toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'});}
+function nudge(title,body,onAccept){
+  const stack=document.getElementById('nudges');
+  const n=document.createElement('div'); n.className='nudge';
+  n.innerHTML=`<div class="n-head"><span class="n-dot"></span> ${title} <span class="n-time">${nowTime()}</span></div>
+    <div class="n-body">${body}</div>
+    <div class="n-actions">
+      <button class="n-accept">Übernehmen</button>
+      <button class="n-adjust">Anpassen</button>
+      <button class="n-reject">Ablehnen</button>
+    </div>`;
+  stack.appendChild(n);
+  // keep max 3 popups
+  while(stack.children.length>3) stack.removeChild(stack.firstChild);
+  n.querySelector('.n-accept').onclick=()=>{ if(onAccept)onAccept(); n.remove(); };
+  n.querySelector('.n-adjust').onclick=()=>{ n.remove(); };
+  n.querySelector('.n-reject').onclick=()=>{ n.remove(); };
+  setTimeout(()=>{ if(n.isConnected) n.style.opacity=.55; }, 14000);
+}
+
+// ---------- Agent loop stepper ----------
+function setStep(i){
+  document.querySelectorAll('.step').forEach(s=>{
+    const n=+s.dataset.step;
+    s.classList.toggle('on', n===i);
+    s.classList.toggle('done', n<i);
+  });
+}
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+function setStatus(t){document.getElementById('agentStatus').textContent=t;}
+
+// ---------- Core reschedule engine ----------
+let busy=false;
+function ensureRecovery(start){
+  if(!events.find(e=>e.id==='rblock')){
+    events.push({id:'rblock', title:'Erholung / Spaziergang', type:'recover', synced:false, start, dur:0.5, isNew:true});
+    return true;
+  }
+  return false;
+}
+
+async function replan(trigger){
+  if(busy) return; busy=true;
+  const btn=document.getElementById('replanBtn');
+  btn.disabled=true; btn.textContent='PAVI denkt…';
+  events.forEach(e=>{e.moved=false; e.isNew=false;});
+
+  setStatus('Analysiere Kalender & Check-in …');
+  setStep(0); await wait(600);
+  setStep(1); const s=paintScore(); await wait(600);
+  setStep(2); await wait(300);
+
+  const changes=[];
+  // Rule 1: low energy / poor sleep → shrink first focus block, add recovery
+  if(health.energy<=2 || health.sleep<=2 || s<70){
+    const deep=events.find(e=>e.id==='e2');
+    if(deep && deep.dur>1.5){ deep.dur=1.5; deep.moved=true; changes.push('Fokus-Block „Pitch" auf 1,5 h gekürzt'); }
+    if(ensureRecovery(11)) changes.push('30-min-Erholungsblock um 11:00 eingeplant');
+  }
+  // Rule 2: high stress → push afternoon focus, protect recovery
+  if(health.stress>=4){
+    const deep2=events.find(e=>e.id==='e4');
+    if(deep2){ deep2.start=13.5; deep2.moved=true; changes.push('Nachmittags-Fokus in dein Energie-Hoch (13:30) gelegt'); }
+  }
+  // Rule 3: burnout guard
+  if(s<45){
+    if(ensureRecovery(17.5)) changes.push('Abend-Erholung um 17:30 geschützt');
+    changes.push('iCloud-Workshop: Verschiebung vorgeschlagen (nicht automatisch bewegt)');
+  }
+  // Rule 4: goal-driven block (if health goal exists & none scheduled)
+  const healthGoal=goals.find(g=>g.cat==='health');
+  if(healthGoal && !events.find(e=>e.id==='gblock') && s>=55){
+    events.push({id:'gblock', title:'Ziel: '+healthGoal.t.split('(')[0].trim(), type:'goal', synced:false, start:18, dur:1, isNew:true});
+    changes.push('Ziel-Block für „'+healthGoal.t+'" um 18:00 reserviert');
+  }
+
+  renderCal(); await wait(400);
+  setStep(3); await wait(300);
+
+  // Popup text depends on state
+  if(changes.length===0){
+    nudge('Alles im Gleichgewicht ✦', `P-Score <b>${s}</b> — grün. Deine iCloud-Termine passen gut zu deiner Energie heute. Ich lasse den Plan so und schütze deinen Fokus am Vormittag.`);
+  } else if(s>=45){
+    nudge(trigger==='proactive'?'PAVI schlägt vor ✦':'Plan angepasst', `P-Score <b>${s}</b>. Basierend auf deinem Check-in (${labelMap.energy[health.energy]} Energie, Stress ${labelMap.stress[health.stress]}) habe ich um deine iCloud-Termine herum:<br>• ${changes.join('<br>• ')}.<br>Passt das?`, ()=>{
+      nudge('Erledigt ✓','Kalender aktualisiert. iCloud-Termine blieben unangetastet — ich habe nur Fokus- & Erholungsblöcke bewegt.');
+    });
+  } else {
+    nudge('⚠️ Burnout-Schutz aktiv', `P-Score <b>${s}</b> — rot. Ich empfehle dringend zu entlasten:<br>• ${changes.join('<br>• ')}.<br>Soll ich die Workshop-Teilnehmer um Verschiebung bitten?`, ()=>{
+      nudge('Vorschlag vorbereitet','Entwurf an die Workshop-Teilnehmer bereit. Nichts wird ohne deine finale Freigabe verschickt.');
+    });
+  }
+
+  await wait(600); setStep(-1);
+  setStatus('PAVI beobachtet deinen Kalender & deine Health-Daten …');
+  btn.disabled=false; btn.textContent='✦ Jetzt neu planen';
+  busy=false;
+}
+document.getElementById('replanBtn').onclick=()=>replan('manual');
+
+// ---------- Trigger orchestration ----------
+let reactiveTimer=null;
+function reactiveOn(){return document.getElementById('swReactive').classList.contains('on');}
+function proactiveOn(){return document.getElementById('swProactive').classList.contains('on');}
+
+// reactive: react shortly after a data change (debounced)
+function onDataChange(source){
+  if(!reactiveOn()) return;
+  clearTimeout(reactiveTimer);
+  setStatus('Neue Daten erkannt — PAVI rechnet …');
+  reactiveTimer=setTimeout(()=>replan('reactive'), 900);
+}
+
+// proactive: PAVI checks in on its own over the day
+const proactiveLines=[
+  ()=>{ const s=computeScore();
+    if(s<55) return {t:'Kurzer Blick ✦', b:`Dein P-Score liegt bei <b>${s}</b>. Ich sehe eine Lücke nach dem Investor Call — soll ich sie für Erholung statt Admin nutzen?`, act:()=>{ if(ensureRecovery(12.5)){renderCal(); nudge('Erledigt ✓','Erholungsblock um 12:30 eingetragen.');} }};
+    return null; },
+  ()=>({t:'Fokus-Schutz ✦', b:'Dein Vormittags-Fokus liegt in deinem historischen Energie-Hoch. Ich blocke ihn gegen spontane Meeting-Einladungen. Ok?', act:null}),
+  ()=>{ const hg=goals.find(g=>g.cat==='health');
+    if(hg && !events.find(e=>e.id==='gblock')) return {t:'Ziel im Blick 🎯', b:`Für dein Ziel „${hg.t}" ist heute noch kein Slot reserviert. Ich schlage 18:00 vor — passt das in deine Work-Life-Balance?`, act:()=>{ events.push({id:'gblock',title:'Ziel: '+hg.t.split('(')[0].trim(),type:'goal',synced:false,start:18,dur:1,isNew:true}); renderCal(); nudge('Erledigt ✓','Ziel-Block um 18:00 reserviert.'); }};
+    return null; },
+];
+let pIdx=0;
+setInterval(()=>{
+  if(!proactiveOn() || busy) return;
+  // find next applicable proactive suggestion
+  for(let k=0;k<proactiveLines.length;k++){
+    const item=proactiveLines[(pIdx+k)%proactiveLines.length]();
+    if(item){ pIdx=(pIdx+k+1)%proactiveLines.length; nudge(item.t,item.b,item.act); break; }
+  }
+}, 22000);
+
+// ---------- Goals ----------
+let goals=[
+  {t:'Seed-Runde abschließen', cat:'career', prio:'high'},
+  {t:'3× pro Woche Sport', cat:'health', prio:'high'},
+  {t:'Wochenenden arbeitsfrei halten', cat:'personal', prio:'mid'},
+  {t:'Spanisch lernen (30 min/Tag)', cat:'personal', prio:'low'},
+];
+const catIcon={career:'💼',health:'🌿',personal:'✨'};
+const catBg={career:'rgba(124,111,247,.18)',health:'rgba(93,232,192,.18)',personal:'rgba(247,194,111,.18)'};
+const prioClass={high:'prio-high',mid:'prio-mid',low:'prio-low'};
+const prioLabel={high:'Hoch',mid:'Mittel',low:'Niedrig'};
+function renderGoals(){
+  const list=document.getElementById('goalsList'); list.innerHTML='';
+  goals.forEach((g,i)=>{
+    const el=document.createElement('div'); el.className='goal';
+    el.innerHTML=`<div class="g-icon" style="background:${catBg[g.cat]}">${catIcon[g.cat]}</div>
+      <div class="g-main"><div class="g-title">${g.t}</div>
+        <div class="g-meta">${g.cat==='career'?'Karriere':g.cat==='health'?'Gesundheit':'Privat'} · PAVI schützt passende Zeitblöcke</div></div>
+      <span class="prio ${prioClass[g.prio]}">${prioLabel[g.prio]}</span>
+      <button class="btn btn-ghost" style="padding:6px 10px;" data-del="${i}">✕</button>`;
+    list.appendChild(el);
+  });
+  list.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{goals.splice(+b.dataset.del,1); renderGoals(); onDataChange('goal');});
+}
+renderGoals();
+document.getElementById('addGoal').onclick=()=>{
+  const t=document.getElementById('goalInput').value.trim(); if(!t)return;
+  goals.push({t, cat:document.getElementById('goalCat').value, prio:document.getElementById('goalPrio').value});
+  document.getElementById('goalInput').value=''; renderGoals();
+  onDataChange('goal');
+};
+document.getElementById('goalInput').addEventListener('keydown',e=>{if(e.key==='Enter')document.getElementById('addGoal').click();});
+
+// ---------- Toggles ----------
+document.querySelectorAll('.sw[data-t]').forEach(s=>s.onclick=()=>s.classList.toggle('on'));
+
+// ---------- Calendar mode switch (Tag / Woche / Monat) ----------
+const MONTHS=['Januar','Februar','März','April','Mai','Juni','Juli','August','September','Oktober','November','Dezember'];
+const MONTHS_SHORT=['Jan','Feb','Mär','Apr','Mai','Jun','Jul','Aug','Sep','Okt','Nov','Dez'];
+let calMode='week';
+document.querySelectorAll('#calModes .seg').forEach(btn=>{
+  btn.onclick=()=>{
+    document.querySelectorAll('#calModes .seg').forEach(b=>b.classList.remove('active'));
+    btn.classList.add('active');
+    calMode=btn.dataset.mode;
+    document.getElementById('cal-day').classList.toggle('hidden', calMode!=='day');
+    document.getElementById('cal-week').classList.toggle('hidden', calMode!=='week');
+    document.getElementById('cal-month').classList.toggle('hidden', calMode!=='month');
+    const h=document.getElementById('calHeading');
+    h.textContent = calMode==='day'?'Dein Tag' : calMode==='week'?'Deine Woche' : 'Dein Monat';
+    if(calMode==='week') renderWeek();
+    if(calMode==='month') renderMonth();
+  };
+});
+
+// ---------- WEEK view ----------
+const W_HOURS=[7,8,9,10,11,12,13,14,15,16,17,18];
+const W_HOUR_H=52;
+const W_DAYNAMES=['Mo','Di','Mi','Do','Fr'];
+let weekOffset=0;
+// type: ical | goal | rec | peak ; day 0=Mo..4=Fr
+const WEEK_EVENTS=[
+  {day:0,h:8,m:0,dur:120,type:'peak',name:'Peak-Energie',sub:'8:00 – 10:00'},
+  {day:0,h:8,m:0,dur:120,type:'goal',name:'MVP: Auth Flow',sub:'8:00 – 10:00'},
+  {day:0,h:11,m:0,dur:45,type:'ical',name:'Team Standup',sub:'11:00 – 11:45'},
+  {day:0,h:13,m:0,dur:60,type:'rec',name:'Mittagspause + Spaziergang',sub:'13:00 – 14:00'},
+  {day:0,h:15,m:0,dur:90,type:'ical',name:'Investor Call',sub:'15:00 – 16:30'},
+  {day:1,h:8,m:0,dur:90,type:'goal',name:'Seed Raise Prep',sub:'8:00 – 9:30'},
+  {day:1,h:10,m:0,dur:120,type:'ical',name:'Mentoring Session',sub:'10:00 – 12:00'},
+  {day:1,h:13,m:0,dur:60,type:'rec',name:'Mittagspause',sub:'13:00 – 14:00'},
+  {day:1,h:14,m:30,dur:60,type:'goal',name:'500-User-Plan',sub:'14:30 – 15:30'},
+  {day:2,h:9,m:0,dur:120,type:'peak',name:'Peak-Energie',sub:'9:00 – 11:00'},
+  {day:2,h:9,m:0,dur:120,type:'goal',name:'Prototyp bauen',sub:'9:00 – 11:00'},
+  {day:2,h:11,m:0,dur:60,type:'ical',name:'Investor Prep',sub:'11:00 – 12:00'},
+  {day:2,h:13,m:0,dur:60,type:'rec',name:'Recovery-Spaziergang',sub:'13:00 – 14:00'},
+  {day:2,h:14,m:30,dur:90,type:'goal',name:'Pitch Deck',sub:'14:30 – 16:00'},
+  {day:2,h:17,m:0,dur:30,type:'ical',name:'Async Standup',sub:'17:00 – 17:30'},
+  {day:3,h:8,m:0,dur:120,type:'peak',name:'Peak-Energie',sub:'8:00 – 10:00'},
+  {day:3,h:8,m:0,dur:120,type:'goal',name:'MVP: P-Score API',sub:'8:00 – 10:00'},
+  {day:3,h:11,m:0,dur:45,type:'ical',name:'Weekly Review',sub:'11:00 – 11:45'},
+  {day:3,h:13,m:0,dur:90,type:'rec',name:'Mittagsruhe',sub:'13:00 – 14:30'},
+  {day:3,h:15,m:30,dur:60,type:'ical',name:'Co-Founder Call',sub:'15:30 – 16:30'},
+  {day:4,h:7,m:0,dur:60,type:'rec',name:'Morning Routine',sub:'7:00 – 8:00'},
+  {day:4,h:9,m:0,dur:120,type:'goal',name:'Team Interviews',sub:'9:00 – 11:00'},
+  {day:4,h:12,m:0,dur:60,type:'ical',name:'Advisor Meeting',sub:'12:00 – 13:00'},
+  {day:4,h:13,m:30,dur:60,type:'rec',name:'Mittagspause',sub:'13:30 – 14:30'},
+  {day:4,h:15,m:30,dur:60,type:'goal',name:'Weekly Retro',sub:'15:30 – 16:30'},
+];
+function mondayOfThisWeek(){
+  const t=new Date(); t.setHours(0,0,0,0);
+  const dow=(t.getDay()+6)%7; // 0=Mon
+  t.setDate(t.getDate()-dow);
+  return t;
+}
+function renderWeek(){
+  const timeCol=document.getElementById('weekTimes'); timeCol.innerHTML='';
+  W_HOURS.forEach(h=>{const d=document.createElement('div'); d.className='cal-time-cell'; d.textContent=h+':00'; timeCol.appendChild(d);});
+  const weekStart=mondayOfThisWeek(); weekStart.setDate(weekStart.getDate()+weekOffset*7);
+  const weekEnd=new Date(weekStart); weekEnd.setDate(weekEnd.getDate()+4);
+  const fmt=d=>d.getDate()+'. '+MONTHS_SHORT[d.getMonth()];
+  document.getElementById('weekLabel').textContent=fmt(weekStart)+' – '+fmt(weekEnd)+' '+weekEnd.getFullYear();
+  const today=new Date(); today.setHours(0,0,0,0);
+  for(let i=0;i<5;i++){
+    const d=new Date(weekStart); d.setDate(d.getDate()+i);
+    const hdr=document.getElementById('wch-'+i);
+    const isToday=d.getTime()===today.getTime();
+    hdr.className='cal-day-header'+(isToday?' cal-today':'');
+    hdr.innerHTML=W_DAYNAMES[i]+'<span class="cal-num">'+d.getDate()+'</span>';
+  }
+  for(let col=0;col<5;col++){
+    const d=new Date(weekStart); d.setDate(d.getDate()+col);
+    const isToday=d.getTime()===today.getTime();
+    const colEl=document.getElementById('wcol-'+col);
+    colEl.innerHTML=''; colEl.className='cal-day-col'+(isToday?' cal-today-col':'');
+    W_HOURS.forEach(()=>{const r=document.createElement('div'); r.className='cal-hour-row'; colEl.appendChild(r);});
+    const evs=weekOffset===0?WEEK_EVENTS.filter(e=>e.day===col):[];
+    evs.forEach(ev=>{
+      const top=(ev.h-W_HOURS[0])*W_HOUR_H+(ev.m/60)*W_HOUR_H;
+      const height=Math.max((ev.dur/60)*W_HOUR_H-4,20);
+      const b=document.createElement('div'); b.className='ev ev-'+ev.type;
+      b.style.cssText='top:'+top+'px;height:'+height+'px;';
+      b.innerHTML='<div class="ev-name">'+ev.name+'</div>'+(height>28?'<div class="ev-t">'+ev.sub+'</div>':'');
+      colEl.appendChild(b);
+    });
+    if(weekOffset!==0){
+      const note=document.createElement('div');
+      note.style.cssText='position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);font-size:11px;color:var(--muted);text-align:center;pointer-events:none;';
+      note.textContent='PAVI plant diese Woche, sobald iCloud-Termine da sind';
+      colEl.appendChild(note);
+    }
+  }
+}
+document.getElementById('weekPrev').onclick=()=>{weekOffset--; renderWeek();};
+document.getElementById('weekNext').onclick=()=>{weekOffset++; renderWeek();};
+
+// ---------- MONTH view ----------
+let monthOffset=0;
+// events keyed by day-of-month (base month only). type: ical|goal|rec
+const MONTH_EVENTS={
+  1:[{type:'ical',name:'Investor Prep'},{type:'goal',name:'Prototyp'},{type:'rec',name:'Spaziergang'}],
+  2:[{type:'goal',name:'MVP: P-Score'},{type:'ical',name:'Co-Founder'}],
+  3:[{type:'ical',name:'Advisor Mtg'},{type:'goal',name:'Team Retro'}],
+  6:[{type:'goal',name:'Deep-Work-Tag'},{type:'rec',name:'Yoga'}],
+  7:[{type:'ical',name:'Team Standup'},{type:'goal',name:'Seed Prep'},{type:'ical',name:'Investor Call'}],
+  8:[{type:'goal',name:'500-User-Plan'},{type:'rec',name:'Lauf'}],
+  9:[{type:'ical',name:'Board Call'},{type:'goal',name:'Pitch Deck'}],
+  10:[{type:'rec',name:'Recovery-Tag'}],
+  13:[{type:'ical',name:'Mentoring'},{type:'goal',name:'MVP Launch Prep'}],
+  14:[{type:'goal',name:'Fokus: Produkt'},{type:'ical',name:'1:1'}],
+  15:[{type:'ical',name:'Demo Day'},{type:'goal',name:'Deck final'},{type:'rec',name:'Pause'}],
+  16:[{type:'goal',name:'Interviews'}],
+  17:[{type:'rec',name:'Wochenend-Reset'}],
+  20:[{type:'ical',name:'Investor Call'},{type:'goal',name:'MVP: Auth'}],
+  21:[{type:'goal',name:'Sport'},{type:'ical',name:'Standup'}],
+  22:[{type:'ical',name:'Workshop'},{type:'rec',name:'Spaziergang'}],
+  23:[{type:'goal',name:'Roadmap Q3'}],
+  24:[{type:'rec',name:'Recovery'}],
+  27:[{type:'goal',name:'Sprint Planung'},{type:'ical',name:'Retro'}],
+  28:[{type:'ical',name:'Advisor'},{type:'goal',name:'Fundraise'}],
+  29:[{type:'goal',name:'Deep Work'},{type:'rec',name:'Yoga'}],
+  30:[{type:'ical',name:'Monatsabschluss'},{type:'rec',name:'Reset'}],
+};
+const MC_COLOR={ical:'#378add',goal:'var(--accent)',rec:'var(--accent2)'};
+const MC_BG={ical:'rgba(55,138,221,0.18)',goal:'rgba(124,111,247,0.20)',rec:'rgba(93,232,192,0.16)'};
+function renderMonth(){
+  const base=new Date(); base.setDate(1); base.setMonth(base.getMonth()+monthOffset); base.setHours(0,0,0,0);
+  const year=base.getFullYear(), month=base.getMonth();
+  document.getElementById('monthLabel').textContent=MONTHS[month]+' '+year;
+  const grid=document.getElementById('monthGrid'); grid.innerHTML='';
+  ['Mo','Di','Mi','Do','Fr','Sa','So'].forEach(d=>{
+    const el=document.createElement('div'); el.className='month-dow'; el.textContent=d; grid.appendChild(el);
+  });
+  const firstDow=(base.getDay()+6)%7; // 0=Mon
+  const daysInMonth=new Date(year,month+1,0).getDate();
+  const prevDays=new Date(year,month,0).getDate();
+  const today=new Date(); today.setHours(0,0,0,0);
+  const totalCells=Math.ceil((firstDow+daysInMonth)/7)*7;
+  for(let i=0;i<totalCells;i++){
+    const cell=document.createElement('div'); cell.className='month-cell';
+    let dayNum, inMonth=true, cellDate;
+    if(i<firstDow){ dayNum=prevDays-firstDow+1+i; inMonth=false; cellDate=new Date(year,month-1,dayNum); }
+    else if(i>=firstDow+daysInMonth){ dayNum=i-firstDow-daysInMonth+1; inMonth=false; cellDate=new Date(year,month+1,dayNum); }
+    else { dayNum=i-firstDow+1; cellDate=new Date(year,month,dayNum); }
+    if(!inMonth) cell.classList.add('mc-out');
+    if(cellDate.getTime()===today.getTime()) cell.classList.add('mc-today');
+    let html='<div class="mc-num">'+dayNum+'</div>';
+    if(inMonth && monthOffset===0 && MONTH_EVENTS[dayNum]){
+      const evs=MONTH_EVENTS[dayNum];
+      evs.slice(0,3).forEach(ev=>{
+        html+='<div class="mc-ev" style="background:'+MC_BG[ev.type]+';border-left-color:'+MC_COLOR[ev.type]+';color:'+MC_COLOR[ev.type]+'">'+ev.name+'</div>';
+      });
+      if(evs.length>3) html+='<div class="mc-more">+'+(evs.length-3)+' mehr</div>';
+    }
+    cell.innerHTML=html;
+    grid.appendChild(cell);
+  }
+}
+document.getElementById('monthPrev').onclick=()=>{monthOffset--; renderMonth();};
+document.getElementById('monthNext').onclick=()=>{monthOffset++; renderMonth();};
+
+// default: render week on load
+renderWeek();
+
+// ---------- Welcome popup ----------
+setTimeout(()=>nudge('Guten Morgen, Viktoria ✦','Dein iCloud-Kalender ist gesynct. Mach kurz dein Health-Check-in rechts — dann plane ich deinen Tag auf beste Balance. Ich melde mich auch von selbst, wenn sich etwas verbessern lässt.'), 800);
+</script>
+</body>
+</html>
