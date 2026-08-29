@@ -194,7 +194,7 @@
 .hero:hover::before {
   opacity: 1;
 }
-.hero > * {
+.hero > *:not(.blob) {
   position: relative;
   z-index: 1;
 }
