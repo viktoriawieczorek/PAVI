@@ -27,19 +27,19 @@
   width: 100%;
   background: var(--l-surface);
   border: 1px solid var(--l-line);
-  border-radius: 26px;
+  border-radius: 16px;
   padding: 40px 36px;
   text-align: center;
   box-shadow: var(--l-shadow-lg);
 }
 .connect-icon {
-  width: 64px;
-  height: 64px;
+  width: 60px;
+  height: 60px;
   margin: 0 auto 20px;
-  border-radius: 18px;
+  border-radius: 14px;
   display: grid;
   place-items: center;
-  font-size: 30px;
+  color: #fff;
   background: linear-gradient(135deg, var(--accent), var(--teal));
   box-shadow: 0 16px 40px rgba(124, 111, 247, 0.3);
 }
@@ -82,4 +82,8 @@
   gap: 8px;
   align-items: flex-start;
   text-align: left;
+}
+.connect-note svg {
+  flex: none;
+  margin-top: 1px;
 }

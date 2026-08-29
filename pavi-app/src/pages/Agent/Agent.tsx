@@ -203,6 +203,19 @@ export default function Agent() {
     pushNudge('Getrennt', 'Google Kalender wurde getrennt. PAVI zeigt wieder Demo-Termine.');
   }, [pushNudge]);
 
+  // The app shell is dark while the marketing pages are light; swap the shared
+  // <html>/<body> background so trackpad overscroll never flashes the wrong theme.
+  useEffect(() => {
+    const prevBody = document.body.style.background;
+    const prevHtml = document.documentElement.style.background;
+    document.body.style.background = 'var(--bg)';
+    document.documentElement.style.background = 'var(--bg)';
+    return () => {
+      document.body.style.background = prevBody;
+      document.documentElement.style.background = prevHtml;
+    };
+  }, []);
+
   // Google Calendar sync: check connection status and load today's real events
   useEffect(() => {
     const justConnected = new URLSearchParams(window.location.search).get('connected') === '1';

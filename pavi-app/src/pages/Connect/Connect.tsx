@@ -1,6 +1,7 @@
 import { Link, useSearchParams } from 'react-router-dom';
 import '../Landing/Landing.css';
 import './Connect.css';
+import { IconCalendar, IconLink, IconLock } from '../../components/icons';
 
 const errorMessages: Record<string, string> = {
   invalid_state: 'Der Login-Vorgang ist abgelaufen oder ungültig. Bitte versuch es erneut.',
@@ -28,7 +29,9 @@ export default function Connect() {
       <div className="connect">
         <div className="glow" />
         <div className="connect-card">
-          <div className="connect-icon">🗓️</div>
+          <div className="connect-icon">
+            <IconCalendar width={30} height={30} strokeWidth={1.5} />
+          </div>
           <h1>Verbinde deinen Google Kalender</h1>
           <p>
             PAVI liest deine bestehenden Termine aus Google Calendar, um Fokus- und
@@ -37,15 +40,15 @@ export default function Connect() {
           </p>
           <div className="connect-actions">
             <a className="btn btn-lg" href="/api/auth/google/start">
-              <span>🔗</span> Mit Google Kalender verbinden
+              <IconLink width={16} height={16} /> Mit Google Kalender verbinden
             </a>
             <Link className="btn btn-ghost btn-lg" to="/agent">
               Ohne Sync fortfahren (Demo-Daten)
             </Link>
           </div>
-          {errorMessage && <div className="connect-error">⚠️ {errorMessage}</div>}
+          {errorMessage && <div className="connect-error">{errorMessage}</div>}
           <div className="connect-note">
-            <span>🔒</span>
+            <IconLock width={15} height={15} />
             <span>
               Nur Lesezugriff auf deinen Kalender. Du kannst die Verbindung jederzeit in den
               Einstellungen wieder trennen.

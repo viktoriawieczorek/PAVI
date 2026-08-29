@@ -13,6 +13,8 @@
   --gold: #f7c26f;
   --radius: 14px;
   --radius-sm: 8px;
+  --font-body: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-display: 'Space Grotesk', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
 }
 
 * {
@@ -23,11 +25,14 @@
 
 html {
   scroll-behavior: smooth;
+  /* Matches the marketing pages' background so trackpad overscroll/rubber-banding
+     at the top of the page never flashes the dark app background underneath. */
+  background: #f5f2ec;
 }
 
 body {
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-  background: var(--bg);
+  font-family: var(--font-body);
+  background: #f5f2ec;
   color: var(--text);
   line-height: 1.55;
   -webkit-font-smoothing: antialiased;
