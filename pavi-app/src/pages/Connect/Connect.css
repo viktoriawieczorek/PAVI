@@ -1,5 +1,5 @@
 .connect {
-  min-height: 100vh;
+  min-height: calc(100vh - 80px);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -11,7 +11,7 @@
   position: absolute;
   border-radius: 50%;
   filter: blur(90px);
-  opacity: 0.4;
+  opacity: 0.35;
   z-index: 0;
   pointer-events: none;
   width: 420px;
@@ -25,11 +25,12 @@
   z-index: 1;
   max-width: 480px;
   width: 100%;
-  background: linear-gradient(180deg, var(--panel), var(--bg-2));
-  border: 1px solid var(--line);
-  border-radius: 22px;
+  background: var(--l-surface);
+  border: 1px solid var(--l-line);
+  border-radius: 26px;
   padding: 40px 36px;
   text-align: center;
+  box-shadow: var(--l-shadow-lg);
 }
 .connect-icon {
   width: 64px;
@@ -40,15 +41,17 @@
   place-items: center;
   font-size: 30px;
   background: linear-gradient(135deg, var(--accent), var(--teal));
+  box-shadow: 0 16px 40px rgba(124, 111, 247, 0.3);
 }
 .connect-card h1 {
   font-size: 24px;
   font-weight: 800;
   letter-spacing: -0.02em;
   margin-bottom: 10px;
+  color: var(--l-ink);
 }
 .connect-card p {
-  color: var(--muted);
+  color: var(--l-muted);
   font-size: 14.5px;
   margin-bottom: 26px;
   line-height: 1.6;
@@ -58,20 +61,23 @@
   flex-direction: column;
   gap: 12px;
 }
+.connect-actions .btn {
+  justify-content: center;
+}
 .connect-error {
   margin-top: 18px;
   padding: 12px 14px;
   border-radius: 12px;
-  background: rgba(247, 111, 142, 0.1);
-  border: 1px solid rgba(247, 111, 142, 0.3);
+  background: color-mix(in srgb, var(--coral) 12%, transparent);
+  border: 1px solid color-mix(in srgb, var(--coral) 35%, transparent);
   font-size: 12.5px;
-  color: var(--coral);
+  color: #b8455f;
   text-align: left;
 }
 .connect-note {
   margin-top: 22px;
   font-size: 12px;
-  color: var(--muted);
+  color: var(--l-muted);
   display: flex;
   gap: 8px;
   align-items: flex-start;

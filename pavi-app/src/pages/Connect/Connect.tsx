@@ -15,12 +15,12 @@ export default function Connect() {
 
   return (
     <div className="landing">
-      <nav>
+      <nav className="l-nav scrolled">
         <div className="logo">
           PA<span>VI</span>
           <small>AI Powered Life Managing</small>
         </div>
-        <div className="nav-links">
+        <div className="l-nav-links">
           <Link to="/">Zurück zur Startseite</Link>
         </div>
       </nav>
