@@ -208,58 +208,62 @@ export default function Landing() {
             </a>
           </div>
 
-          <div className="hero-preview" ref={previewRef}>
-            <div className="hero-preview-bar">
-              <span className="hpb-dot r" />
-              <span className="hpb-dot y" />
-              <span className="hpb-dot g" />
-              <span className="hero-preview-url">app.pavi.ai/calendar</span>
-            </div>
-            <div className="cal-grid-head">
-              <div />
-              <div>
-                Mo <b>29</b>
+          <div className="hero-interactive">
+            <div className="hero-preview" ref={previewRef}>
+              <div className="hero-preview-bar">
+                <span className="hpb-dot r" />
+                <span className="hpb-dot y" />
+                <span className="hpb-dot g" />
+                <span className="hero-preview-url">app.pavi.ai/calendar</span>
               </div>
-              <div>
-                Di <b>30</b>
+              <div className="cal-grid-head">
+                <div />
+                <div>
+                  Mo <b>29</b>
+                </div>
+                <div>
+                  Di <b>30</b>
+                </div>
+                <div>
+                  Mi <b>01</b>
+                </div>
+                <div>
+                  Do <b>02</b>
+                </div>
+                <div>
+                  Fr <b>03</b>
+                </div>
               </div>
-              <div>
-                Mi <b>01</b>
-              </div>
-              <div>
-                Do <b>02</b>
-              </div>
-              <div>
-                Fr <b>03</b>
-              </div>
-            </div>
-            <div className="cal-body">
-              <div className="cal-grid">
-                {['08', '10', '12', '14', '16', '18'].map((h) => (
-                  <Fragment key={h}>
-                    <div className="hr">{h}</div>
-                    {[0, 1, 2, 3, 4].map((c) => (
-                      <div className="cell" key={`${h}-${c}`} />
-                    ))}
-                  </Fragment>
+              <div className="cal-body">
+                <div className="cal-grid">
+                  {['08', '10', '12', '14', '16', '18'].map((h) => (
+                    <Fragment key={h}>
+                      <div className="hr">{h}</div>
+                      {[0, 1, 2, 3, 4].map((c) => (
+                        <div className="cell" key={`${h}-${c}`} />
+                      ))}
+                    </Fragment>
+                  ))}
+                </div>
+                {mockEvents.map((e, i) => (
+                  <div
+                    key={i}
+                    className={e.cls}
+                    style={{
+                      left: `calc(56px + (100% - 56px)*${e.col}/5 + 4px)`,
+                      width: 'calc((100% - 56px)/5 - 8px)',
+                      top: e.top,
+                      height: e.height,
+                    }}
+                  >
+                    {e.title}
+                    {e.sub && <small>{e.sub}</small>}
+                  </div>
                 ))}
               </div>
-              {mockEvents.map((e, i) => (
-                <div
-                  key={i}
-                  className={e.cls}
-                  style={{
-                    left: `calc(56px + (100% - 56px)*${e.col}/5 + 4px)`,
-                    width: 'calc((100% - 56px)/5 - 8px)',
-                    top: e.top,
-                    height: e.height,
-                  }}
-                >
-                  {e.title}
-                  {e.sub && <small>{e.sub}</small>}
-                </div>
-              ))}
             </div>
+
+            <SavingsSlider />
           </div>
         </div>
       </header>
@@ -336,92 +340,86 @@ export default function Landing() {
             </p>
           </Reveal>
 
-          <div className="kalender-layout">
-            <Reveal className="kalender-col-cal">
-              <div className="cal-frame">
-                <div className="cal-topbar">
-                  <span className="dot r" />
-                  <span className="dot y" />
-                  <span className="dot g" />
-                  <span className="cal-url">app.pavi.ai/calendar</span>
-                  <span className="cal-title">PAVI · Woche 27</span>
-                </div>
-
-                <div className="cal-grid-head">
-                  <div />
-                  <div>
-                    Mo <b>29</b>
-                  </div>
-                  <div>
-                    Di <b>30</b>
-                  </div>
-                  <div>
-                    Mi <b>01</b>
-                  </div>
-                  <div>
-                    Do <b>02</b>
-                  </div>
-                  <div>
-                    Fr <b>03</b>
-                  </div>
-                </div>
-
-                <div className="cal-body">
-                  <div className="cal-grid">
-                    {['08', '10', '12', '14', '16', '18'].map((h) => (
-                      <Fragment key={h}>
-                        <div className="hr">{h}</div>
-                        {[0, 1, 2, 3, 4].map((c) => (
-                          <div className="cell" key={`${h}-${c}`} />
-                        ))}
-                      </Fragment>
-                    ))}
-                  </div>
-
-                  {mockEvents.map((e, i) => (
-                    <div
-                      key={i}
-                      className={e.cls}
-                      style={{
-                        left: `calc(56px + (100% - 56px)*${e.col}/5 + 4px)`,
-                        width: 'calc((100% - 56px)/5 - 8px)',
-                        top: e.top,
-                        height: e.height,
-                      }}
-                    >
-                      {e.title}
-                      {e.sub && <small>{e.sub}</small>}
-                    </div>
-                  ))}
-
-                  <div className="cal-overlay">
-                    <div className="cal-cta">
-                      <div className="halo">
-                        <IconCalendar width={32} height={32} strokeWidth={1.5} />
-                      </div>
-                      <h3>Öffne deinen PAVI-Kalender</h3>
-                      <p>Interaktive Demo mit Check-in, P-Score und Live-Reschedule.</p>
-                      <Link className="btn btn-lg" to="/connect">
-                        Kalender öffnen <IconArrowRight width={16} height={16} />
-                      </Link>
-                    </div>
-                  </div>
-                </div>
+          <Reveal>
+            <div className="cal-frame">
+              <div className="cal-topbar">
+                <span className="dot r" />
+                <span className="dot y" />
+                <span className="dot g" />
+                <span className="cal-url">app.pavi.ai/calendar</span>
+                <span className="cal-title">PAVI · Woche 27</span>
               </div>
 
-              <div className="cal-note">
-                <IconInfo width={16} height={16} />
+              <div className="cal-grid-head">
+                <div />
                 <div>
-                  <b>Hinweis:</b> Verbinde deinen echten Google-Kalender im nächsten Schritt, oder
-                  probiere PAVI direkt mit Demo-Daten aus.
+                  Mo <b>29</b>
+                </div>
+                <div>
+                  Di <b>30</b>
+                </div>
+                <div>
+                  Mi <b>01</b>
+                </div>
+                <div>
+                  Do <b>02</b>
+                </div>
+                <div>
+                  Fr <b>03</b>
                 </div>
               </div>
-            </Reveal>
 
-            <Reveal className="kalender-col-widget">
-              <SavingsSlider />
-            </Reveal>
-          </div>
+              <div className="cal-body">
+                <div className="cal-grid">
+                  {['08', '10', '12', '14', '16', '18'].map((h) => (
+                    <Fragment key={h}>
+                      <div className="hr">{h}</div>
+                      {[0, 1, 2, 3, 4].map((c) => (
+                        <div className="cell" key={`${h}-${c}`} />
+                      ))}
+                    </Fragment>
+                  ))}
+                </div>
+
+                {mockEvents.map((e, i) => (
+                  <div
+                    key={i}
+                    className={e.cls}
+                    style={{
+                      left: `calc(56px + (100% - 56px)*${e.col}/5 + 4px)`,
+                      width: 'calc((100% - 56px)/5 - 8px)',
+                      top: e.top,
+                      height: e.height,
+                    }}
+                  >
+                    {e.title}
+                    {e.sub && <small>{e.sub}</small>}
+                  </div>
+                ))}
+
+                <div className="cal-overlay">
+                  <div className="cal-cta">
+                    <div className="halo">
+                      <IconCalendar width={32} height={32} strokeWidth={1.5} />
+                    </div>
+                    <h3>Öffne deinen PAVI-Kalender</h3>
+                    <p>Interaktive Demo mit Check-in, P-Score und Live-Reschedule.</p>
+                    <Link className="btn btn-lg" to="/connect">
+                      Kalender öffnen <IconArrowRight width={16} height={16} />
+                    </Link>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div className="cal-note">
+              <IconInfo width={16} height={16} />
+              <div>
+                <b>Hinweis:</b> Verbinde deinen echten Google-Kalender im nächsten Schritt, oder
+                probiere PAVI direkt mit Demo-Daten aus.
+              </div>
+            </div>
+          </Reveal>
         </div>
       </section>
 
